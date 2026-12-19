@@ -13,6 +13,7 @@ Before getting started, make sure the following tools are installed:
 - Node.js v12.22.12
 - npm
 - Python 3.10
+- Visual Studio Build Tools 2019 (Windows only)
 
 ### 1. Install Node.js
 
@@ -77,6 +78,56 @@ Verify the installation:
 python3.10 --version
 ```
 
+### 3. Install Visual Studio Build Tools 2019 (Windows Only)
+
+Visual Studio Build Tools 2019 is required to compile native Node.js
+modules, including `@serialport/bindings`, using `node-gyp`.
+
+Open PowerShell as Administrator and run:
+
+```powershell
+winget install -e --id Microsoft.VisualStudio.2019.BuildTools --override "--passive --wait --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
+```
+
+Alternatively, install Visual Studio Build Tools 2019 manually
+using Visual Studio Installer.
+
+Make sure the following workload and components are installed:
+
+- Desktop development with C++
+- MSVC v142 - VS 2019 C++ x64/x86 build tools
+- Windows 10 SDK
+- MSBuild
+
+If Visual Studio Build Tools 2019 is already installed, open
+Visual Studio Installer and select **Modify** to verify that
+the required components are installed.
+
+After installation, restart Command Prompt or PowerShell.
+
+Configure npm to use Visual Studio 2019:
+
+```bash
+npm config set msvs_version 2019
+```
+
+Verify the configuration:
+
+```bash
+npm config get msvs_version
+```
+
+The output should display:
+
+```text
+2019
+```
+
+> Visual Studio Build Tools 2019 is recommended for compatibility
+> with Node.js v12.22.12 and node-gyp v5.1.0.
+> Visual Studio 2022 is not directly supported by this older
+> version of node-gyp.
+
 ## Getting Started
 
 ### 1. Clone the project
@@ -116,8 +167,8 @@ venv\Scripts\activate.bat
 
 #### Windows (PowerShell)
 
-If PowerShell blocks script execution, configure the execution policy
-for the current user:
+If PowerShell blocks script execution, configure the execution
+policy for the current user:
 
 ```powershell
 Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned -Force
@@ -142,8 +193,8 @@ python --version
 
 The output should display Python 3.10.x.
 
-Make sure that `(venv)` appears at the beginning of your terminal prompt,
-indicating that the virtual environment is active.
+Make sure that `(venv)` appears at the beginning of your terminal
+prompt, indicating that the virtual environment is active.
 
 ### 4. Install `electron-rebuild`
 
