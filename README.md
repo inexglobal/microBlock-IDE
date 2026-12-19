@@ -116,9 +116,23 @@ venv\Scripts\activate.bat
 
 #### Windows (PowerShell)
 
+If PowerShell blocks script execution, configure the execution policy
+for the current user:
+
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned -Force
+```
+
+This configuration only needs to be performed once and does not
+require administrator privileges.
+
+Activate the virtual environment:
+
 ```powershell
 .\venv\Scripts\Activate.ps1
 ```
+
+#### Verify the virtual environment
 
 Verify the active Python version:
 
@@ -127,6 +141,9 @@ python --version
 ```
 
 The output should display Python 3.10.x.
+
+Make sure that `(venv)` appears at the beginning of your terminal prompt,
+indicating that the virtual environment is active.
 
 ### 4. Install `electron-rebuild`
 
