@@ -4,7 +4,7 @@ from machine import Pin, PWM, I2C, ADC as PinADC
 _ESP32 = sys.platform == "esp32"
 if _ESP32:
     # OpenBIT and Mbits edge connector. GPIO36 is input-only.
-    P1, P2, P8, P9, P10, P12 = 32, 33, 4, 36, 14, 15
+    P1, P2, P4, P8, P9, P10, P12 = 32, 33, 27, 4, 36, 14, 15
     P13, P14, P15, P16 = 18, 19, 23, 2
 else:
     # Native GPIO numbering on other MicroPython ports.
@@ -76,6 +76,16 @@ def read_analog(pin):
     adc.atten(PinADC.ATTN_11DB)
     adc.width(PinADC.WIDTH_12BIT)
     return adc.read()
+
+
+def knob(x, y=None):
+    if y is None:
+        x, y = 0, x
+    start = max(0, min(4095, int(x)))
+    end = max(0, min(4095, int(y)))
+    raw = max(0, min(4095, read_analog(P1)))
+    # Round to the nearest integer, including when the range runs backwards.
+    return start + (raw * (end - start) + 2047) // 4095
 
 
 def read_digital(pin):

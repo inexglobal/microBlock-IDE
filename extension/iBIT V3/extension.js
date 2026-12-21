@@ -71,6 +71,27 @@
         "ibit_servo_stop",
         { xml: '<label text="GPIO"></label>' },
         "ibit_knob_read",
+        {
+            xml: `
+                <block type="ibit_knob_max">
+                    <value name="x">
+                        <shadow type="ibit_knob_limit"><field name="NUM">100</field></shadow>
+                    </value>
+                </block>
+            `
+        },
+        {
+            xml: `
+                <block type="ibit_knob_range">
+                    <value name="x">
+                        <shadow type="ibit_knob_limit"><field name="NUM">0</field></shadow>
+                    </value>
+                    <value name="y">
+                        <shadow type="ibit_knob_limit"><field name="NUM">180</field></shadow>
+                    </value>
+                </block>
+            `
+        },
         "ibit_gpio_analog_read",
         "ibit_gpio_digital_read",
         {

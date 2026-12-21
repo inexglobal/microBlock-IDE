@@ -5,18 +5,60 @@
     }
 
     const readPins = ['P2', 'P8', 'P9', 'P10', 'P12'].map(pin => [pin, pin]);
-    // Keep P9 selectable so saved P9 writes cannot silently fall back to P2.
-    const writePins = () => readPins.map(([label, pin]) =>
-        [pin === 'P9' && isESP32() ? 'P9 (input only)' : label, pin]);
+    const esp32WritePins = ['P2', 'P4', 'P8', 'P10', 'P12'].map(pin => [pin, pin]);
+    const writePins = () => isESP32() ? esp32WritePins : readPins;
+
+    // Preserve saved P9/P4 selections across board changes. Rejecting either
+    // during XML loading would silently redirect the output to the default P2.
+    class WritePinField extends Blockly.FieldDropdown {
+        doClassValidation_(value) {
+            if (value === 'P9' || value === 'P4') return value;
+            return super.doClassValidation_(value);
+        }
+
+        doValueUpdate_(value) {
+            super.doValueUpdate_(value);
+            if (value === 'P9' || value === 'P4') this.selectedOption = [value, value];
+        }
+    }
     const red = '#E53935';
 
     Blockly.defineBlocksWithJsonArray([
         {
             type: 'ibit_knob_read',
-            message0: 'Read KNOB P1',
+            message0: 'Read KNOB',
             output: 'Number',
             colour: red,
-            tooltip: 'Read the built-in knob on P1 (0–4095).'
+            tooltip: 'Read the built-in knob (0–4095).'
+        },
+        {
+            type: 'ibit_knob_limit',
+            message0: '%1',
+            args0: [{ type: 'field_number', name: 'NUM', value: 0, min: 0, max: 4095, precision: 1 }],
+            output: 'Number',
+            colour: red,
+            tooltip: 'Enter a knob range limit from 0 to 4095.'
+        },
+        {
+            type: 'ibit_knob_max',
+            message0: 'Read KNOB scale to %1',
+            args0: [{ type: 'input_value', name: 'x', check: 'Number' }],
+            inputsInline: true,
+            output: 'Number',
+            colour: red,
+            tooltip: 'Scale the knob reading from 0 to the selected maximum (0–4095).'
+        },
+        {
+            type: 'ibit_knob_range',
+            message0: 'Read KNOB scale from %1 to %2',
+            args0: [
+                { type: 'input_value', name: 'x', check: 'Number' },
+                { type: 'input_value', name: 'y', check: 'Number' }
+            ],
+            inputsInline: true,
+            output: 'Number',
+            colour: red,
+            tooltip: 'Scale the knob reading from the first value to the second (0–4095). Swap them to reverse the direction.'
         },
         {
             type: 'ibit_gpio_analog_read',
@@ -37,19 +79,21 @@
     ]);
 
     function updateWarning(block) {
-        block.setWarningText(block.isInputOnly()
-            ? 'P9 (GPIO36) is input-only on ESP32. This write is skipped. Select P2, P8, P10 or P12.'
-            : null, 'ibit_p9');
+        block.setWarningText(block.getWriteWarning(), 'ibit_gpio_write');
     }
 
     function writeBlock(mode, check, tooltip) {
         return {
-            isInputOnly: function () {
-                return this.getFieldValue('pin') === 'P9' && isESP32();
+            getWriteWarning: function () {
+                const pin = this.getFieldValue('pin');
+                if (writePins().some(option => option[1] === pin)) return null;
+                return pin === 'P9'
+                    ? 'P9 (GPIO36) is input-only on ESP32. Write skipped. Select P4 (GPIO27) or another output.'
+                    : 'P4 is unavailable on this board. Write skipped. Select another output.';
             },
             init: function () {
                 this.appendDummyInput().appendField('Write ' + mode)
-                    .appendField(new Blockly.FieldDropdown(writePins), 'pin');
+                    .appendField(new WritePinField(writePins), 'pin');
                 this.appendValueInput('value').setCheck(check).appendField('value');
                 this.setInputsInline(true);
                 this.setPreviousStatement(true);
@@ -72,10 +116,7 @@
     if (typeof blocklyWorkspace !== 'undefined' && blocklyWorkspace) {
         for (const type of ['ibit_gpio_analog_write', 'ibit_gpio_digital_write']) {
             for (const block of blocklyWorkspace.getBlocksByType(type, false)) {
-                const field = block.getField('pin');
-                field.getOptions(false);
-                field.setValue(field.getValue());
-                field.forceRerender();
+                block.getField('pin').getOptions(false);
                 updateWarning(block);
             }
         }
