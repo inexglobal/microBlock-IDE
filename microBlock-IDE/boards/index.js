@@ -34,6 +34,8 @@ for (const id of [
     "pico-x", // Add Pico-X by INEX
     "raspberry-pi-pico-2-w", // Add Raspberry Pi Pico 2 W
     "pico-2350-w", // Add Pico-2350W (RP2350B-Plus-W)
+
+    "ipst-wifi-5", // Add IPST-WiFi 5, 2026-12-21
 ]) {
     document.write(`<script src="${rootPath}/boards/${id}/index.js"></script>`);
     // import(`${rootPath}/boards/${id}/index.js`);
