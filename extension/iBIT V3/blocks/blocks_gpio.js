@@ -29,7 +29,7 @@
             message0: 'Read KNOB',
             output: 'Number',
             colour: red,
-            tooltip: 'Read the built-in knob (0–4095).'
+            tooltip: 'iBIT V3 › KNOB\nRead the built-in knob (0–4095).'
         },
         {
             type: 'ibit_knob_limit',
@@ -37,7 +37,7 @@
             args0: [{ type: 'field_number', name: 'NUM', value: 0, min: 0, max: 4095, precision: 1 }],
             output: 'Number',
             colour: red,
-            tooltip: 'Enter a knob range limit from 0 to 4095.'
+            tooltip: 'iBIT V3 › KNOB\nEnter a knob range limit from 0 to 4095.'
         },
         {
             type: 'ibit_knob_max',
@@ -46,7 +46,7 @@
             inputsInline: true,
             output: 'Number',
             colour: red,
-            tooltip: 'Scale the knob reading from 0 to the selected maximum (0–4095).'
+            tooltip: 'iBIT V3 › KNOB\nScale the knob reading from 0 to the selected maximum (0–4095).'
         },
         {
             type: 'ibit_knob_range',
@@ -58,7 +58,7 @@
             inputsInline: true,
             output: 'Number',
             colour: red,
-            tooltip: 'Scale the knob reading from the first value to the second (0–4095). Swap them to reverse the direction.'
+            tooltip: 'iBIT V3 › KNOB\nScale the knob reading from the first value to the second (0–4095). Swap them to reverse the direction.'
         },
         {
             type: 'ibit_gpio_analog_read',
@@ -66,7 +66,7 @@
             args0: [{ type: 'field_dropdown', name: 'pin', options: readPins }],
             output: 'Number',
             colour: red,
-            tooltip: 'Read the selected analog input (0–4095). P8 and P12 share pins with servos 1 and 2.'
+            tooltip: 'iBIT V3 › GPIO\nRead the selected analog input (0–4095). Reading a pin stops its servo signal.'
         },
         {
             type: 'ibit_gpio_digital_read',
@@ -74,7 +74,7 @@
             args0: [{ type: 'field_dropdown', name: 'pin', options: readPins }],
             output: ['Number', 'Boolean'],
             colour: red,
-            tooltip: 'Read the selected digital input (0 or 1). P8 and P12 share pins with servos 1 and 2.'
+            tooltip: 'iBIT V3 › GPIO\nRead the selected digital input (0 or 1). Reading a pin stops its servo signal.'
         }
     ]);
 
@@ -99,7 +99,7 @@
                 this.setPreviousStatement(true);
                 this.setNextStatement(true);
                 this.setColour(red);
-                this.setTooltip(tooltip + ' P8 and P12 share pins with servos 1 and 2.');
+                this.setTooltip('iBIT V3 › GPIO\n' + tooltip + ' Writing to a pin replaces its servo signal.');
             },
             onchange: function (event) {
                 if (!this.workspace || this.isInFlyout || event.isUiEvent) return;

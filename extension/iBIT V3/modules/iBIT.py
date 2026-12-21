@@ -8,7 +8,7 @@ if _ESP32:
     P13, P14, P15, P16 = 18, 19, 23, 2
 else:
     # Native GPIO numbering on other MicroPython ports.
-    P1, P2, P8, P9, P10, P12 = 1, 2, 8, 9, 10, 12
+    P1, P2, P4, P8, P9, P10, P12 = 1, 2, 4, 8, 9, 10, 12
     P13, P14, P15, P16 = 13, 14, 15, 16
 
 class Motor:
@@ -107,6 +107,7 @@ class Servo:
         self.pin = pin
 
     def angle(self, value):
+        value = max(0, min(180, value))
         _write_pwm(self.pin, 50, int(25.57 + ((value / 180.0) * 102.3)))
 
     def stop(self):
@@ -114,8 +115,10 @@ class Servo:
             _write_pwm(self.pin, 50, 0)
             _release_pwm(self.pin)
 
-SV1 = Servo(P8)
-SV2 = Servo(P12)
+servos = {pin: Servo(pin) for pin in (P4, P8, P10, P12)}
+# Keep the channel numbers used by older projects.
+SV1 = servos[P8]
+SV2 = servos[P12]
 
 ADS7828_ADDR = 0x4A
 

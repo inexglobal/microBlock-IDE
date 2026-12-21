@@ -24,4 +24,5 @@
 
     generators.ibit_oled_fill = () => oledCall('fill', 1);
     generators.ibit_oled_clear = () => oledCall('fill', 0);
+    generators.ibit_oled_show = () => oledCall('show');
 })();

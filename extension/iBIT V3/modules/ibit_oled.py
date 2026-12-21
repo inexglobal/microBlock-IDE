@@ -67,11 +67,11 @@ class SSD1306_I2C(framebuf.FrameBuffer):
             # charge pump
             SET_CHARGE_PUMP,
             0x14,
-            SET_DISP | 0x01,
-        ):  # on
+        ):
             self.write_cmd(cmd)
         self.fill(0)
-        self.show()
+        # Keep the panel off until the first complete frame is ready.
+        self._enabled = False
 
     def show(self):
         self.write_cmd(SET_COL_ADDR)
@@ -81,6 +81,9 @@ class SSD1306_I2C(framebuf.FrameBuffer):
         self.write_cmd(0)
         self.write_cmd(self.pages - 1)
         self.i2c.writevto(self.addr, self.write_list)
+        if not self._enabled:
+            self.write_cmd(SET_DISP | 0x01)
+            self._enabled = True
 
     def write_cmd(self, cmd):
         self.temp[0] = 0x80  # Co=1, D/C#=0
@@ -103,25 +106,22 @@ def _screen():
 
 
 def text(value, x, y):
-    screen = _screen()
-    screen.text(str(value), int(x), int(y), 1)
-    screen.show()
+    _screen().text(str(value), int(x), int(y), 1)
 
 
 def line(x1, y1, x2, y2):
-    screen = _screen()
-    screen.line(int(x1), int(y1), int(x2), int(y2), 1)
-    screen.show()
+    _screen().line(int(x1), int(y1), int(x2), int(y2), 1)
 
 
 def rect(x, y, width, height, fill=False):
     screen = _screen()
     draw = screen.fill_rect if fill else screen.rect
     draw(int(x), int(y), int(width), int(height), 1)
-    screen.show()
 
 
 def fill(color):
-    screen = _screen()
-    screen.fill(color)
-    screen.show()
+    _screen().fill(color)
+
+
+def show():
+    _screen().show()

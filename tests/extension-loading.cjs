@@ -19,7 +19,9 @@ app.whenReady().then(async () => {
     // extensions, serial devices, and saved settings untouched by these tests.
     ses.protocol.registerFileProtocol('microblock', (request, callback) => callback({path:path.join(repoRoot, 'microBlock-IDE', decodeURIComponent(request.url.substr(13)))}));
     ses.webRequest.onBeforeRequest({urls:['http://*/*', 'https://*/*']}, (details, callback) => callback({cancel:true}));
-    const win = new BrowserWindow({show:false, width:1200, height:800, webPreferences:{partition, nodeIntegration:false, offscreen:true, backgroundThrottling:false}});
+    // Use a hidden window. Electron 9 can crash on Windows when exiting while
+    // an offscreen frame is being painted following a flyout update.
+    const win = new BrowserWindow({show:false, width:1200, height:800, webPreferences:{partition, nodeIntegration:false, backgroundThrottling:false}});
     win.webContents.setUserAgent('microBlock extension regression Chromium/83.0');
     const logs = [];
     win.webContents.on('console-message', (event, level, message) => { if (level >= 2) logs.push(message); });
@@ -44,6 +46,18 @@ app.whenReady().then(async () => {
             const category = () => blocklyWorkspace.getToolbox().getToolboxItems().find(item => item.getName() === 'Owner A');
             blocklyWorkspace.getToolbox().setSelectedItem(category());
             check('Actual flyout displays owned block', blocklyWorkspace.getFlyout().getWorkspace().getTopBlocks(false).some(block => block.type === 'audit_owned'));
+            const owned = blocklyWorkspace.newBlock('audit_owned');
+            check('Blocks without help show the extension name', owned.getTooltip() === 'Owner A');
+            let help = 'First';
+            owned.setTooltip(() => help);
+            check('Later tooltip callbacks retain their text', owned.getTooltip() === 'Owner A\\nFirst');
+            help = 'Second';
+            check('Tooltip text is resolved at hover time', owned.getTooltip() === 'Owner A\\nSecond');
+            owned.setTooltip('Owner A\\nExisting help');
+            check('A built-in heading is not duplicated', owned.getTooltip() === 'Owner A\\nExisting help');
+            owned.setTooltip(() => undefined);
+            check('Missing help text still shows the category', owned.getTooltip() === 'Owner A');
+            owned.dispose(false);
             fs.write('/extension/audit-owner-a/blocks/generator.js', 'Blockly.Blocks.audit_owned.xml = ' + JSON.stringify('<block type="audit_owned"></block>') + '; Blockly.Python.audit_owned = function(){return "second"+String.fromCharCode(10)};');
             put('audit-owner-b', 'Owner B', ['audit_owned'], 'Blockly.Blocks.audit_owned.xml = ' + JSON.stringify('<block type="audit_owned" gap="30"></block>') + '; Blockly.Python.audit_owned = function(){return "last"+String.fromCharCode(10)};');
             await updataWorkspaceAndCategoryFromvFS(true);
@@ -81,7 +95,8 @@ app.whenReady().then(async () => {
             check('Invalid callback serialization cannot discard later siblings', blocklyWorkspace.getFlyout().getWorkspace().getTopBlocks(false).filter(block => block.type === 'audit_callback').length === 2);
             fs.remove('/extension/audit-callback');
             const oldFetch = window.fetch;
-            const synthetic = id => ({id,name:id,level:[{name:'Test',blocks:[{name:'Synthetic',color:200,icon:'/favicon.png',blocks:['audit_board_shared']}]}],script:['board.js'],blocks:[],css:[],autoCompletion:[]});
+            const synthetic = id => ({id,name:id,level:[{name:'Test',blocks:[{name:'Synthetic',color:200,icon:'/favicon.png',
+                blocks:[{xml:'<label text="'+id+'"/>'},'audit_board_shared']}]}],script:['board.js'],blocks:[],css:[],autoCompletion:[]});
             boards.push(synthetic('audit-board-a'),synthetic('audit-board-b'));
             window.auditBoardLoads = [];
             window.fetch = async (url,...args) => {
@@ -97,6 +112,8 @@ app.whenReady().then(async () => {
                 await Promise.all([first,second]);
                 check('Overlapping board loads finish with latest generator', code('audit_board_shared').trim() === 'audit-board-b');
                 check('Board status matches latest queued request', $('#board-name').text() === 'audit-board-b');
+                const shared = blocklyWorkspace.newBlock('audit_board_shared');
+                check('Latest board determines the workspace heading', shared.getTooltip() === 'Synthetic › audit-board-b');
                 put('audit-board-override','Board Override',['audit_board_shared'],legacySource('audit_board_shared','extension wins'));
                 await updataWorkspaceAndCategoryFromvFS(true);
                 check('Extension overlays current board generator', code('audit_board_shared').trim() === 'extension wins');
@@ -104,6 +121,8 @@ app.whenReady().then(async () => {
                 check('Board switch reloads extension overlay', code('audit_board_shared').trim() === 'extension wins');
                 fs.remove('/extension/audit-board-override'); await updataWorkspaceAndCategoryFromvFS(true);
                 check('Removing extension restores new board, not old board', code('audit_board_shared').trim() === 'audit-board-a');
+                check('Existing block follows board switches and extension removal', shared.getTooltip() === 'Synthetic › audit-board-a');
+                shared.dispose(false);
                 const realBoard = boards.find(board => board.id === 'openbit');
                 boardId=realBoard.id;levelName=realBoard.level[0].name;await loadBoard();
                 check('Leaving synthetic board cleans raw and modern board handlers', !Blockly.Blocks.audit_board_shared && !Blockly.Python.audit_board_shared && !Blockly.Python.forBlock.audit_board_shared);
@@ -111,6 +130,31 @@ app.whenReady().then(async () => {
                 const display = blocklyWorkspace.getToolbox().getToolboxItems().find(item => item.getName() === 'Display');
                 blocklyWorkspace.getToolbox().setSelectedItem(display);
                 check('Actual OpenBIT flyout contains multiple blocks', blocklyWorkspace.getFlyout().getWorkspace().getTopBlocks(false).length > 1);
+                const toolbox = blocklyWorkspace.getToolbox();
+                const flyout = blocklyWorkspace.getFlyout();
+                toolbox.setSelectedItem(toolbox.getToolboxItems().find(item => item.getName() === 'Operators'));
+                const comparisons = flyout.getWorkspace().getTopBlocks(true).filter(block => block.type === 'logic_compare');
+                const fromText = comparisons[comparisons.length - 1];
+                check('One type can appear under different headers', comparisons[0].getTooltip().startsWith('Operators › Logic')
+                    && fromText.getTooltip().startsWith('Operators › Text'));
+                const copy = flyout.createBlock(fromText);
+                check('A drag retains the selected section', copy.getTooltip().startsWith('Operators › Text'));
+                const restored = Blockly.Xml.domToBlock(Blockly.Xml.blockToDom(copy, true), blocklyWorkspace);
+                check('A restored text comparison retains its section', restored.getTooltip().startsWith('Operators › Text'));
+                check('Inline shadows do not repeat the category', restored.getInputTargetBlock('B').getTooltip().split('Operators › Text').length === 2);
+                restored.dispose(false);
+                copy.dispose(false);
+                const wait = blocklyWorkspace.newBlock('controls_wait');
+                const value = blocklyWorkspace.newBlock('math_number');
+                wait.getInput('time').connection.connect(value.outputConnection);
+                check('An inline number keeps its own category without the parent heading',
+                    value.getTooltip().startsWith('Operators › Math') && !value.getTooltip().includes('Control'));
+                wait.dispose(false);
+                for (const [type, title] of [['variables_get','Variables'], ['procedures_defnoreturn','Function']]) {
+                    const dynamic = blocklyWorkspace.newBlock(type);
+                    check('Dynamic category before opening ' + title, dynamic.getTooltip().split('\\n')[0] === title);
+                    dynamic.dispose(false);
+                }
             } finally { window.fetch = oldFetch; }
             check('Workspace resizes restored after all scenarios', blocklyWorkspace.getFlyout().getWorkspace().resizesEnabled);
             return {checks};

@@ -1,4 +1,5 @@
 Blockly.defineBlocksWithJsonArray([
+    // Keep old projects with an explicit display size loadable.
     {
         "type": "ibit_oled_init",
         "message0": "OLED initialize %1",
@@ -12,7 +13,7 @@ Blockly.defineBlocksWithJsonArray([
         "previousStatement": null,
         "nextStatement": null,
         "colour": "#2980B9",
-        "tooltip": "Set the SSD1306 display size and clear the screen. The default size is 128x64."
+        "tooltip": "iBIT V3 › OLED\nSet the OLED size and reset the buffer. New projects automatically use 128x64."
     },
     {
         "type": "ibit_oled_draw_text",
@@ -26,7 +27,7 @@ Blockly.defineBlocksWithJsonArray([
         "previousStatement": null,
         "nextStatement": null,
         "colour": "#2980B9",
-        "tooltip": "Display text or a sensor reading at the given pixel coordinates."
+        "tooltip": "iBIT V3 › OLED\nDraw text or a sensor reading in the buffer. Use OLED show to display it."
     },
     {
         "type": "ibit_oled_draw_line",
@@ -41,7 +42,7 @@ Blockly.defineBlocksWithJsonArray([
         "previousStatement": null,
         "nextStatement": null,
         "colour": "#2980B9",
-        "tooltip": "Draw a line between two points on the OLED."
+        "tooltip": "iBIT V3 › OLED\nDraw a line in the buffer. Use OLED show to display it."
     },
     {
         "type": "ibit_oled_draw_rect",
@@ -61,7 +62,7 @@ Blockly.defineBlocksWithJsonArray([
         "previousStatement": null,
         "nextStatement": null,
         "colour": "#2980B9",
-        "tooltip": "Draw a rectangle from its top-left corner, with or without a fill."
+        "tooltip": "iBIT V3 › OLED\nDraw a rectangle in the buffer, with or without a fill. Use OLED show to display it."
     },
     {
         "type": "ibit_oled_fill",
@@ -69,7 +70,7 @@ Blockly.defineBlocksWithJsonArray([
         "previousStatement": null,
         "nextStatement": null,
         "colour": "#2980B9",
-        "tooltip": "Turn on every pixel on the OLED."
+        "tooltip": "iBIT V3 › OLED\nFill the buffer with lit pixels. Use OLED show to update the screen."
     },
     {
         "type": "ibit_oled_clear",
@@ -77,6 +78,14 @@ Blockly.defineBlocksWithJsonArray([
         "previousStatement": null,
         "nextStatement": null,
         "colour": "#2980B9",
-        "tooltip": "Clear the OLED screen."
+        "tooltip": "iBIT V3 › OLED\nClear the buffer. Use OLED show to update the screen."
+    },
+    {
+        "type": "ibit_oled_show",
+        "message0": "OLED show",
+        "previousStatement": null,
+        "nextStatement": null,
+        "colour": "#2980B9",
+        "tooltip": "iBIT V3 › OLED\nSend the entire buffer to the OLED screen."
     }
 ]);

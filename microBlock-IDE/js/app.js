@@ -41,7 +41,6 @@ const isExtensionCategory = extension => extension && typeof extension.name === 
         || typeof extension.blocks === "function");
 
 let updateBlockCategory = async () => {
-    if (isEmbed) return;
     const updateId = ++blockCategoryUpdateId;
 
     var categoryIconList = [];
@@ -158,6 +157,8 @@ let updateBlockCategory = async () => {
 
     // A slow metadata/icon read must not replace a more recent install/board update.
     if (updateId !== blockCategoryUpdateId) return;
+    blockCategoryTooltips.update(toolboxXML);
+    if (isEmbed) return;
     blocklyWorkspace.updateToolbox(toolboxXML);
     /* blocklyWorkspace.scrollbar.resize(); */
 
@@ -305,6 +306,7 @@ blocklyWorkspace = Blockly.inject(blocklyDiv, {
     renderer: localStorage.getItem("renderer") || "geras",
 });
 
+blockCategoryTooltips.trackFlyout(blocklyWorkspace);
 blocklyWorkspace.addChangeListener(Blockly.Events.validateBlockSupport);
 
 const addFlyoutBottomPadding = (workspace, paddingPixels = 80) => {

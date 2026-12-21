@@ -4,7 +4,7 @@ Blockly.defineBlocksWithJsonArray([
     "message0": "light level (lux)",
     "output": "Number",
     "colour": "#E67E22",
-    "tooltip": "",
+    "tooltip": "Read the ambient light level in lux. A higher value means more light.",
     "helpUrl": ""
   },
 ]);

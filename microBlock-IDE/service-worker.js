@@ -64,6 +64,8 @@ const FILES_TO_CACHE = [
     "/js/dialog.js",
     "/js/extension.js",
 
+    "/js/block-descriptions.js",
+    "/js/block-tooltips.js",
     "/js/app.js",
 ];
 

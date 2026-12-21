@@ -7,122 +7,10 @@
     icon: "/static/icon.png", // Category icon
     color: "#3498DB", // Category color (recommend some blocks color)
     blocks: [ // Blocks in Category
+        { xml: '<label text="OLED" web-class="ibit-v3-heading ibit-v3-oled"/><sep gap="10"/>' },
         {
             xml: `
-                <block type="ibit_motor1">
-                    <value name="speed">
-                        <shadow type="math_number">
-                            <field name="NUM">50</field>
-                        </shadow>
-                    </value>
-                </block>
-            `
-        },
-        {
-            xml: `
-                <block type="ibit_motor2">
-                    <value name="speed1">
-                        <shadow type="math_number">
-                            <field name="NUM">50</field>
-                        </shadow>
-                    </value>
-                    <value name="speed2">
-                        <shadow type="math_number">
-                            <field name="NUM">50</field>
-                        </shadow>
-                    </value>
-                </block>
-            `
-        },
-        {
-            xml: `
-                <block type="ibit_turn">
-                    <value name="speed">
-                        <shadow type="math_number">
-                            <field name="NUM">50</field>
-                        </shadow>
-                    </value>
-                </block>
-            `
-        },
-        {
-            xml: `
-                <block type="ibit_spin">
-                    <value name="speed">
-                        <shadow type="math_number">
-                            <field name="NUM">50</field>
-                        </shadow>
-                    </value>
-                </block>
-            `
-        },
-        "ibit_motor_stop",
-        {
-            xml: `
-                <block type="ibit_servo">
-                    <value name="angle">
-                        <shadow type="math_number">
-                            <field name="NUM">90</field>
-                        </shadow>
-                    </value>
-                </block>
-            `
-        },
-        "ibit_servo_stop",
-        { xml: '<label text="GPIO"></label>' },
-        "ibit_knob_read",
-        {
-            xml: `
-                <block type="ibit_knob_max">
-                    <value name="x">
-                        <shadow type="ibit_knob_limit"><field name="NUM">100</field></shadow>
-                    </value>
-                </block>
-            `
-        },
-        {
-            xml: `
-                <block type="ibit_knob_range">
-                    <value name="x">
-                        <shadow type="ibit_knob_limit"><field name="NUM">0</field></shadow>
-                    </value>
-                    <value name="y">
-                        <shadow type="ibit_knob_limit"><field name="NUM">180</field></shadow>
-                    </value>
-                </block>
-            `
-        },
-        "ibit_gpio_analog_read",
-        "ibit_gpio_digital_read",
-        {
-            xml: `
-                <block type="ibit_gpio_analog_write">
-                    <value name="value">
-                        <shadow type="math_number">
-                            <field name="NUM">1023</field>
-                        </shadow>
-                    </value>
-                </block>
-            `
-        },
-        {
-            xml: `
-                <block type="ibit_gpio_digital_write">
-                    <value name="value">
-                        <shadow type="math_number">
-                            <field name="NUM">1</field>
-                        </shadow>
-                    </value>
-                </block>
-            `
-        },
-        { xml: '<label text="External ADC"></label>' },
-        "ibit_analog_read",
-        { xml: '<label text="OLED"></label>' },
-        "ibit_oled_init",
-        {
-            xml: `
-                <block type="ibit_oled_draw_text">
+                <block type="ibit_oled_draw_text" gap="12">
                     <value name="text">
                         <shadow type="text">
                             <field name="TEXT">Hello!</field>
@@ -143,7 +31,7 @@
         },
         {
             xml: `
-                <block type="ibit_oled_draw_line">
+                <block type="ibit_oled_draw_line" gap="12">
                     <value name="x1">
                         <shadow type="math_number">
                             <field name="NUM">0</field>
@@ -169,7 +57,7 @@
         },
         {
             xml: `
-                <block type="ibit_oled_draw_rect">
+                <block type="ibit_oled_draw_rect" gap="12">
                     <value name="x">
                         <shadow type="math_number">
                             <field name="NUM">0</field>
@@ -193,8 +81,128 @@
                 </block>
             `
         },
-        "ibit_oled_fill",
-        "ibit_oled_clear"
+        { xml: '<block type="ibit_oled_fill" gap="12"/>' },
+        { xml: '<block type="ibit_oled_clear" gap="12"/>' },
+        "ibit_oled_show",
+
+        { xml: '<label text="GPIO" web-class="ibit-v3-heading ibit-v3-io"/><sep gap="10"/>' },
+        { xml: '<block type="ibit_gpio_analog_read" gap="12"/>' },
+        { xml: '<block type="ibit_gpio_digital_read" gap="12"/>' },
+        {
+            xml: `
+                <block type="ibit_gpio_analog_write" gap="12">
+                    <value name="value">
+                        <shadow type="math_number">
+                            <field name="NUM">1023</field>
+                        </shadow>
+                    </value>
+                </block>
+            `
+        },
+        {
+            xml: `
+                <block type="ibit_gpio_digital_write">
+                    <value name="value">
+                        <shadow type="math_number">
+                            <field name="NUM">1</field>
+                        </shadow>
+                    </value>
+                </block>
+            `
+        },
+
+        { xml: '<label text="KNOB" web-class="ibit-v3-heading ibit-v3-io"/><sep gap="10"/>' },
+        { xml: '<block type="ibit_knob_read" gap="12"/>' },
+        {
+            xml: `
+                <block type="ibit_knob_max" gap="12">
+                    <value name="x">
+                        <shadow type="ibit_knob_limit"><field name="NUM">100</field></shadow>
+                    </value>
+                </block>
+            `
+        },
+        {
+            xml: `
+                <block type="ibit_knob_range">
+                    <value name="x">
+                        <shadow type="ibit_knob_limit"><field name="NUM">0</field></shadow>
+                    </value>
+                    <value name="y">
+                        <shadow type="ibit_knob_limit"><field name="NUM">180</field></shadow>
+                    </value>
+                </block>
+            `
+        },
+
+        { xml: '<label text="External ADC" web-class="ibit-v3-heading ibit-v3-adc"/><sep gap="10"/>' },
+        "ibit_v3_analog_read",
+
+        { xml: '<label text="DC Motor" web-class="ibit-v3-heading"/><sep gap="10"/>' },
+        {
+            xml: `
+                <block type="ibit_v3_motor1" gap="12">
+                    <value name="speed">
+                        <shadow type="math_number">
+                            <field name="NUM">50</field>
+                        </shadow>
+                    </value>
+                </block>
+            `
+        },
+        {
+            xml: `
+                <block type="ibit_v3_motor2" gap="12">
+                    <value name="speed1">
+                        <shadow type="math_number">
+                            <field name="NUM">50</field>
+                        </shadow>
+                    </value>
+                    <value name="speed2">
+                        <shadow type="math_number">
+                            <field name="NUM">50</field>
+                        </shadow>
+                    </value>
+                </block>
+            `
+        },
+        {
+            xml: `
+                <block type="ibit_v3_turn" gap="12">
+                    <value name="speed">
+                        <shadow type="math_number">
+                            <field name="NUM">50</field>
+                        </shadow>
+                    </value>
+                </block>
+            `
+        },
+        {
+            xml: `
+                <block type="ibit_v3_spin" gap="12">
+                    <value name="speed">
+                        <shadow type="math_number">
+                            <field name="NUM">50</field>
+                        </shadow>
+                    </value>
+                </block>
+            `
+        },
+        "ibit_v3_motor_stop",
+
+        { xml: '<label text="Servo" web-class="ibit-v3-heading"/><sep gap="10"/>' },
+        {
+            xml: `
+                <block type="ibit_v3_servo" gap="12">
+                    <value name="angle">
+                        <shadow type="math_number">
+                            <field name="NUM">90</field>
+                        </shadow>
+                    </value>
+                </block>
+            `
+        },
+        "ibit_v3_servo_stop"
     ],
     chip: [
         "ESP32" // Chip support
