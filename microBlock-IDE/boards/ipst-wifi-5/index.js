@@ -1,6 +1,6 @@
 addBoard({
-    id: "ipst-wifi",
-    name: "IPST-WiFi",
+    id: "ipst-wifi-5",
+    name: "IPST-WiFi 5",
     description: "",
     image: "images/cover.jpg",
     tags: [

@@ -6,12 +6,16 @@ for (const id of [
     "kidbright32iA", // Add KidBright32iA by INEX
     "kidbright32-v1.6",  // Add KidBright32 V1.6 by Gravitech
     "ipst-wifi", // Add IPST-WiFi
+    "ipst-wifi-5", // Add IPST-WiFi 5, 2026-12-21
     "openkb", // Add OpenKB
     "rapbit32", // Add Rapbit32
     "rapbit32xa", // Add Rapbit32(XA)
     "esp32-dev-board", // Add ESP32 Dev Board
+    "pico-x", // Add Pico-X by INEX
+    "pico-2350-w", // Add Pico-2350W (RP2350B-Plus-W)
     "raspberry-pi-pico", // Add Raspberry Pi Pico
     "raspberry-pi-pico-w", // Add Raspberry Pi Pico W
+    "raspberry-pi-pico-2-w", // Add Raspberry Pi Pico 2 W
     "mbits", // Add Mbits
     "openbit", // Add OpenBit
     "kidmotor-v4", // Add KidMotor V4.0
@@ -31,11 +35,6 @@ for (const id of [
     "pop-32",
     "hanuman",
 
-    "pico-x", // Add Pico-X by INEX
-    "raspberry-pi-pico-2-w", // Add Raspberry Pi Pico 2 W
-    "pico-2350-w", // Add Pico-2350W (RP2350B-Plus-W)
-
-    "ipst-wifi-5", // Add IPST-WiFi 5, 2026-12-21
 ]) {
     document.write(`<script src="${rootPath}/boards/${id}/index.js"></script>`);
     // import(`${rootPath}/boards/${id}/index.js`);
