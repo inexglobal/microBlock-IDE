@@ -55,26 +55,18 @@ addBoard({
     modules: [ ],
     firmware: [
         {
-            name: "MicroPython for IPST-WiFi V1.5.0",
-            path: "firmware/MicroPython.for.IPST-WiFi.V1.5.0.bin",
-            version: "V1.5.0",
-            date: "2020-12-28",
-            board: "IPST-WiFi",
+            name: "MicroPython for IPST-WiFi 5 V1.29.0",
+            path: "firmware/ESP32_GENERIC_C5-20260824-v1.29.0.bin",
+            version: "V1.29.0",
+            date: "2026-08-24",
+            board: "IPST-WiFi 5",
             cpu: "ESP32"
         },
-        {
-            name: "MicroPython for IPST-WiFi V1.4.0",
-            path: "firmware/MicroPython.for.IPST-WiFi.V1.4.0.bin",
-            version: "V1.4.0",
-            date: "2020-11-20",
-            board: "IPST-WiFi",
-            cpu: "ESP32"
-        }
     ],
     usb: [
         {
-            vendorId: "10C4",
-            productId: "EA60"
+            vendorId: "1A86",
+            productId: "55D3"
         }
     ],
     autoCompletion: { },
