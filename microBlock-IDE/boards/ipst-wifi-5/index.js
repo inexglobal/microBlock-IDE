@@ -56,7 +56,7 @@ addBoard({
     firmware: [
         {
             name: "MicroPython for IPST-WiFi 5 V1.29.0",
-            path: "firmware/ESP32_GENERIC_C5-20260824-v1.29.0.bin",
+            path: "firmware/IPST-WiFi5-20260824-v1.29.0.bin",
             version: "V1.29.0",
             date: "2026-08-24",
             board: "IPST-WiFi 5",
