@@ -233,6 +233,7 @@ addBoard({
                                 </block>
                             `
                         },
+                        { xml: '<label text="Color"/>' },
                         {
                             xml: `
                                 <block type="colour_rgb">

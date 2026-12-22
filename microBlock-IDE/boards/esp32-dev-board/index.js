@@ -50,6 +50,7 @@ addBoard({
                     icon: "/images/icon/led.png",
                     color: "#e64c3c",
                     blocks: [
+                        { xml: '<label text="Control"/>' },
                         "controls_forever",
                         {
                             xml: `
@@ -62,6 +63,7 @@ addBoard({
                                 </block>
                             `
                         },
+                        { xml: '<label text="GPIO"/>' },
                         {
                             xml: `
                                 <block type="pin_digital_write">

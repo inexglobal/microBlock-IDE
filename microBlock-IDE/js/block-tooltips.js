@@ -117,6 +117,25 @@ const blockCategoryTooltips = (() => {
         return (matches.length ? matches : [...choices.keys()]).join("\n");
     }
 
+    // Keep the plain-text path intact for inherited tooltips and extensions.
+    // Only the visible category lines get the bold title and triangle separator.
+    Blockly.Tooltip.setCustomTooltip((container, target) => {
+        let text = Blockly.Tooltip.getTooltipOfObject(target);
+        const path = target instanceof Blockly.Block ? pathFor(target) : "";
+        const appendLines = (value, tag) => {
+            for (const line of Blockly.utils.string.wrap(value, Blockly.Tooltip.LIMIT).split("\n")) {
+                const row = document.createElement(tag);
+                row.textContent = line;
+                container.appendChild(row);
+            }
+        };
+        if (path && (text === path || text.startsWith(path + "\n"))) {
+            appendLines(path.replace(/ › /g, " ▶ "), "strong");
+            text = text.slice(path.length + 1);
+        }
+        if (text) appendLines(text, "div");
+    });
+
     // Blockly checks .tooltip before calling its renderer, so even blocks
     // without help text need a tooltip. Read the category and help lazily to
     // follow board switches, field-dependent text and later setTooltip calls.

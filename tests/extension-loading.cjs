@@ -31,6 +31,16 @@ app.whenReady().then(async () => {
         const report = await win.webContents.executeJavaScript(`(async () => {
             const checks = [];
             const check = (name, ok) => { checks.push({name,ok:!!ok}); if (!ok) throw Error(name); };
+            const flyout = blocklyWorkspace.getFlyout();
+            const headings = () => Array.from(flyout.getWorkspace().getCanvas().querySelectorAll('.blocklyFlyoutLabel'));
+            const titles = () => headings().map(label => label.textContent).join('|');
+            const zoomIs = percent => $('#workspace-actual-size').text() === percent + '%'
+                && Math.abs(blocklyWorkspace.scale - 1.1 * percent / 100) < 1e-6;
+            check('The larger default block size represents 100% zoom', zoomIs(100));
+            zoomWorkspaceByFivePercent(1);
+            check('Wheel zoom advances five percentage points', zoomIs(105));
+            zoomWorkspaceByFivePercent(-1);
+            check('Wheel zoom returns to the larger default size', zoomIs(100));
             const put = (id, name, types, source) => {
                 fs.write('/extension/' + id + '/extension.js', JSON.stringify({name, color:'#345678', blocks:types}));
                 fs.write('/extension/' + id + '/blocks/defs.JS', source);
@@ -46,6 +56,8 @@ app.whenReady().then(async () => {
             const category = () => blocklyWorkspace.getToolbox().getToolboxItems().find(item => item.getName() === 'Owner A');
             blocklyWorkspace.getToolbox().setSelectedItem(category());
             check('Actual flyout displays owned block', blocklyWorkspace.getFlyout().getWorkspace().getTopBlocks(false).some(block => block.type === 'audit_owned'));
+            check('An unlabeled extension starts with its name', titles() === 'Owner A');
+            check('Flyout and workspace use the same block scale', flyout.getWorkspace().scale === blocklyWorkspace.scale);
             const owned = blocklyWorkspace.newBlock('audit_owned');
             check('Blocks without help show the extension name', owned.getTooltip() === 'Owner A');
             let help = 'First';
@@ -96,7 +108,8 @@ app.whenReady().then(async () => {
             fs.remove('/extension/audit-callback');
             const oldFetch = window.fetch;
             const synthetic = id => ({id,name:id,level:[{name:'Test',blocks:[{name:'Synthetic',color:200,icon:'/favicon.png',
-                blocks:[{xml:'<label text="'+id+'"/>'},'audit_board_shared']}]}],script:['board.js'],blocks:[],css:[],autoCompletion:[]});
+                blocks:[{xml:'<label text="'+id+'"/>'},'audit_board_shared',
+                    {xml:'<label text="Unavailable"/><sep gap="10"/><block type="audit_unsupported"/>'}]}]}],script:['board.js'],blocks:[],css:[],autoCompletion:[]});
             boards.push(synthetic('audit-board-a'),synthetic('audit-board-b'));
             window.auditBoardLoads = [];
             window.fetch = async (url,...args) => {
@@ -112,6 +125,8 @@ app.whenReady().then(async () => {
                 await Promise.all([first,second]);
                 check('Overlapping board loads finish with latest generator', code('audit_board_shared').trim() === 'audit-board-b');
                 check('Board status matches latest queued request', $('#board-name').text() === 'audit-board-b');
+                blocklyWorkspace.getToolbox().setSelectedItem(blocklyWorkspace.getToolbox().getToolboxItems()[0]);
+                check('Filtering the last block removes its empty heading', titles() === 'audit-board-b');
                 const shared = blocklyWorkspace.newBlock('audit_board_shared');
                 check('Latest board determines the workspace heading', shared.getTooltip() === 'Synthetic › audit-board-b');
                 put('audit-board-override','Board Override',['audit_board_shared'],legacySource('audit_board_shared','extension wins'));
@@ -131,8 +146,42 @@ app.whenReady().then(async () => {
                 blocklyWorkspace.getToolbox().setSelectedItem(display);
                 check('Actual OpenBIT flyout contains multiple blocks', blocklyWorkspace.getFlyout().getWorkspace().getTopBlocks(false).length > 1);
                 const toolbox = blocklyWorkspace.getToolbox();
-                const flyout = blocklyWorkspace.getFlyout();
+                check('An unlabeled first group keeps later sections', titles() === 'Display|Color');
+                const [displayHeading, colorHeading] = headings();
+                const bar = label => label.querySelector('.blocklyFlyoutLabelBackground');
+                const text = getComputedStyle(displayHeading.querySelector('.blocklyFlyoutLabelText'));
+                check('Section titles use the compact style', text.fontSize === '17px' && text.fontWeight === '700'
+                    && getComputedStyle(bar(displayHeading)).width === '4px' && getComputedStyle(bar(displayHeading)).opacity === '1');
+                const blocks = flyout.getWorkspace().getTopBlocks(true);
+                const colorIndex = blocks.findIndex(block => block.type === 'colour_picker');
+                const matchesBlock = (label, block) => getComputedStyle(bar(label)).fill
+                    === getComputedStyle(block.getSvgRoot().querySelector('.blocklyPath')).fill;
+                check('Each heading matches its first block', matchesBlock(displayHeading, blocks[0]) && matchesBlock(colorHeading, blocks[colorIndex]));
+                const y = block => block.getRelativeToSurfaceXY().y;
+                const bottom = block => y(block) + block.getHeightWidth().height;
+                const top = label => label.transform.baseVal.getItem(0).matrix.f;
+                check('Flyout gaps separate titles, blocks and sections',
+                    y(blocks[0]) - top(displayHeading) - bar(displayHeading).getBBox().height === 10
+                    && y(blocks[1]) - bottom(blocks[0]) === 12
+                    && top(colorHeading) - bottom(blocks[colorIndex - 1]) === 24);
                 toolbox.setSelectedItem(toolbox.getToolboxItems().find(item => item.getName() === 'Operators'));
+                check('Existing headings do not get a second title', titles() === 'Math|Logic|Text');
+                const tooltip = Blockly.Tooltip.getDiv();
+                const renderTooltip = target => {
+                    tooltip.textContent = '';
+                    Blockly.Tooltip.getCustomTooltip()(tooltip, target);
+                };
+                renderTooltip(flyout.getWorkspace().getBlocksByType('math_random_int', false)[0]);
+                const source = tooltip.firstElementChild;
+                check('The tooltip source is bold with a filled triangle', source.textContent === 'Operators ▶ Math'
+                    && getComputedStyle(source).fontWeight === '700' && getComputedStyle(source).display === 'block');
+                check('The tooltip description retains its text and normal weight',
+                    Array.from(tooltip.children).slice(1).map(row => row.textContent).join(' ') === Blockly.Msg.MATH_RANDOM_INT_TOOLTIP
+                    && getComputedStyle(tooltip.lastElementChild).fontWeight === '400');
+                renderTooltip({tooltip: 'Plain › help <b>text</b>'});
+                check('Unrelated tooltips remain plain text', tooltip.textContent === 'Plain › help <b>text</b>'
+                    && !tooltip.querySelector('strong, b'));
+                tooltip.textContent = '';
                 const comparisons = flyout.getWorkspace().getTopBlocks(true).filter(block => block.type === 'logic_compare');
                 const fromText = comparisons[comparisons.length - 1];
                 check('One type can appear under different headers', comparisons[0].getTooltip().startsWith('Operators › Logic')
@@ -154,6 +203,11 @@ app.whenReady().then(async () => {
                     const dynamic = blocklyWorkspace.newBlock(type);
                     check('Dynamic category before opening ' + title, dynamic.getTooltip().split('\\n')[0] === title);
                     dynamic.dispose(false);
+                    toolbox.setSelectedItem(toolbox.getToolboxItems().find(item => item.getName() === title));
+                    check('Dynamic flyout has one heading for ' + title, titles() === title);
+                    if (title === 'Variables') {
+                        check('Variable creation button remains available', !!flyout.getWorkspace().getCanvas().querySelector('.blocklyFlyoutButton'));
+                    }
                 }
             } finally { window.fetch = oldFetch; }
             check('Workspace resizes restored after all scenarios', blocklyWorkspace.getFlyout().getWorkspace().resizesEnabled);

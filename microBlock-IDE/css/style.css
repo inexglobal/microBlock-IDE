@@ -2660,8 +2660,23 @@ body.is-resizing-panel .page iframe {
     color: #1C2833 !important;
 }
 
-.blocklyFlyoutLabelText {
-    font-size: 22px !important;
+#blocklyDiv .blocklyFlyoutLabelText {
+    fill: #213547 !important;
+    font-size: 17px !important;
+    font-weight: 700 !important;
+    transform: translateX(11px);
+}
+
+#blocklyDiv .blocklyFlyoutLabelBackground {
+    opacity: 1;
+    width: 4px;
+    rx: 2px;
+    fill: var(--flyout-accent, #3498DB);
+}
+
+.blocklyTooltipDiv > strong {
+    display: block;
+    font-weight: 700;
 }
 
 .blocklyMainBackground {

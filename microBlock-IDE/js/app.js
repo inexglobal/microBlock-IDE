@@ -151,6 +151,14 @@ let updateBlockCategory = async () => {
     for (const element of toolboxXML.querySelectorAll("block, shadow")) {
         const type = element.getAttribute("type");
         if (!Blockly.Blocks[type] || !Blockly.hasBlockGenerator(generator, type)) {
+            // A platform can filter out an entire section, e.g. Import on Arduino.
+            const previous = element.previousElementSibling;
+            const heading = previous?.localName === "sep" ? previous.previousElementSibling : previous;
+            const next = element.nextElementSibling;
+            if (heading?.localName === "label" && (!next || next.localName === "label")) {
+                if (previous !== heading) previous.remove();
+                heading.remove();
+            }
             element.remove();
         }
     }
@@ -275,9 +283,50 @@ $("#toggle-sound").click(() => {
 
 updateSoundToggle();
 
+// Lay out the finished list so board blocks, extensions and live categories
+// (Variables and Function) use the same spacing after Blockly resolves them.
+class CategoryFlyout extends Blockly.VerticalFlyout {
+    layout_(contents, gaps) {
+        const toolbox = this.targetWorkspace.getToolbox();
+        const category = toolbox?.getSelectedItem();
+        // The trashcan also uses the workspace's vertical flyout plugin.
+        if (!category || toolbox.getFlyout() !== this || !contents.length) {
+            return super.layout_(contents, gaps);
+        }
+
+        const isHeading = item => item?.button?.isLabel();
+        if (!isHeading(contents[0])) {
+            const button = this.createButton({ kind: "label", text: category.getName() }, true);
+            contents.unshift({ type: "button", button });
+        }
+        for (let i = 0; i < contents.length; i++) {
+            gaps[i] = isHeading(contents[i]) ? 10 : isHeading(contents[i + 1]) ? 24 : 12;
+        }
+        super.layout_(contents, gaps);
+
+        // Blockly creates the label SVG during layout and measures flyout width
+        // afterwards. Match the first block in each section, skipping action buttons.
+        const categoryColour = category.getClickTarget()?.style.backgroundColor;
+        let accent = categoryColour;
+        for (let i = contents.length - 1; i >= 0; i--) {
+            const { block, button } = contents[i];
+            if (block) accent = block.getColour();
+            if (button?.isLabel()) {
+                if (accent) button.svgGroup.style.setProperty("--flyout-accent", accent);
+                button.width += 11; // Include the text offset beside the colour bar.
+                accent = categoryColour;
+            }
+        }
+    }
+}
+
+// Blockly uses the same scale for the toolbox flyout and the editor. Embedded
+// projects keep their original size because their frames use unscaled bounds.
+const workspaceBaseScale = isEmbed ? 1 : 1.1;
 blocklyWorkspace = Blockly.inject(blocklyDiv, {
     media: 'blockly/media/',
     toolbox: document.getElementById('toolbox'),
+    plugins: { flyoutsVerticalToolbox: CategoryFlyout },
     grid : {
 		spacing : 25, 
 		length : 1, 
@@ -288,9 +337,9 @@ blocklyWorkspace = Blockly.inject(blocklyDiv, {
     zoom: {
         controls: true,
         wheel: false,
-        startScale: 1,
-        maxScale: 2.5,
-        minScale: 0.3,
+        startScale: workspaceBaseScale,
+        maxScale: 2.5 * workspaceBaseScale,
+        minScale: 0.3 * workspaceBaseScale,
         scaleSpeed: 1.05
     },
     scrollbars : (isEmbed && embedOption.blockOnly) ? false : true,
@@ -330,8 +379,10 @@ const addFlyoutBottomPadding = (workspace, paddingPixels = 80) => {
 
 addFlyoutBottomPadding(blocklyWorkspace);
 
+const workspaceZoomPercent = () => Math.round(blocklyWorkspace.scale / workspaceBaseScale * 100);
+
 const updateWorkspaceViewStatus = () => {
-    $("#workspace-actual-size").text(`${Math.round(blocklyWorkspace.scale * 100)}%`);
+    $("#workspace-actual-size").text(`${workspaceZoomPercent()}%`);
 
     if (typeof pjson !== "undefined" && pjson.version) {
         $("#app-current-version").text(String(pjson.version));
@@ -343,11 +394,11 @@ updateWorkspaceViewStatus();
 
 const zoomWorkspaceByFivePercent = direction => {
     const currentScale = blocklyWorkspace.scale;
-    const targetScale = Math.min(2.5, Math.max(0.3,
-        Math.round((currentScale + (direction * 0.05)) * 100) / 100));
+    const { minScale, maxScale, scaleSpeed } = blocklyWorkspace.options.zoomOptions;
+    const targetPercent = workspaceZoomPercent() + direction * 5;
+    const targetScale = Math.min(maxScale, Math.max(minScale, targetPercent / 100 * workspaceBaseScale));
     if (targetScale === currentScale) return;
 
-    const scaleSpeed = blocklyWorkspace.options.zoomOptions.scaleSpeed;
     const zoomAmount = Math.log(targetScale / currentScale) / Math.log(scaleSpeed);
     blocklyWorkspace.zoomCenter(zoomAmount);
     updateWorkspaceViewStatus();
@@ -417,14 +468,35 @@ Notiflix.Confirm.Init({
     plainText: false
 });
 
-/** Override Blockly.prompt() with custom implementation. */
+const showTextPrompt = (title, label, action, defaultValue, callback) => {
+    // Keep user-entered names out of Notiflix's length-limited HTML template.
+    const content = '<label for="prompt-input"></label><br><br><input type="text" id="prompt-input">';
+    Notiflix.Confirm.Show(title, content, action, 'Cancel',
+        () => callback(input.value), () => callback(null));
+    const input = document.getElementById("prompt-input");
+    input.labels[0].textContent = label;
+    input.value = defaultValue ?? "";
+    input.focus();
+    input.select();
+};
+
 Blockly.dialog.setPrompt((message, defaultValue, callback) => {
-    Notiflix.Confirm.Show("Prompt", `${message}<br><br><input type="text" id="prompt-input" value="${defaultValue}">`, 'OK', 'Cancle', function() {
-        callback($("#prompt-input").val());
-    },
-    function() {
-        callback(null);
-    });
+    if (message === Blockly.Msg.NEW_VARIABLE_TITLE) {
+        return showTextPrompt("New Variable", "Variable name", "Create", defaultValue, callback);
+    }
+    // Blockly substitutes the original name for %1 before opening the dialog.
+    const [prefix, suffix] = Blockly.Msg.RENAME_VARIABLE_TITLE.split("%1");
+    if (message.startsWith(prefix) && message.endsWith(suffix)) {
+        const name = message.slice(prefix.length, message.length - suffix.length);
+        return showTextPrompt("Rename Variable", "New variable name", "Rename", defaultValue || name, callback);
+    }
+    if (message === "Enter new file name") {
+        return showTextPrompt("New File", "File name", "Create", defaultValue, callback);
+    }
+    if (message === Blockly.Msg.CHANGE_VALUE_TITLE) {
+        return showTextPrompt("Edit Value", "Value", "Apply", defaultValue, callback);
+    }
+    showTextPrompt("Enter Value", message, "OK", defaultValue, callback);
 });
 
 const selectRenderer = renderer => {

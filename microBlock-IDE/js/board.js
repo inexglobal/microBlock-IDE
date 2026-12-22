@@ -325,7 +325,7 @@ $("#create-project-btn").click(async () => {
     if (useMode === "block") {
         // fs.write("/main.xml", "");
         Blockly.Events.refreshBlockValidation(blocklyWorkspace);
-        blocklyWorkspace.setScale(1);
+        blocklyWorkspace.setScale(blocklyWorkspace.options.zoomOptions.startScale);
         blocklyWorkspace.scrollCenter();
     } else if (useMode === "code") {
         // fs.write("/main.py", "");
