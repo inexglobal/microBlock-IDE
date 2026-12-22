@@ -141,6 +141,7 @@
                 $("#firmware-upgrade-dialog").show();
                 $("#install-firmware-button").prop("disabled", false);
                 $("#firmware-upgrade-dialog .note-for-rp2").hide();
+                $("#firmware-upgrade-dialog .c5-erase-warning").toggle(firmwareList.some(fw => fw.cpu === "ESP32-C5"));
 
                 $("#install-firmware-button").click(async () => {
                     $("#firmware-upgrade-dialog article.todo").hide();
@@ -153,12 +154,14 @@
                     fwPath = fwPath.startsWith("/") ? fwPath : `/boards/${boardId}/${fwPath}`;
 
                     try {
-                        await updateFirmware([
-                            {
-                                offset: 0x1000,
-                                file: fwPath
-                            }
-                        ]);
+                        const firmware = firmwareList[fwIndex];
+                        if (firmware.cpu === "ESP32-C5") {
+                            const port = await navigator.serial.requestPort();
+                            const { flashEsp32C5 } = await import("./firmware-update/esp32-c5.js");
+                            await flashEsp32C5(port, firmware, fwPath, setProgress);
+                        } else {
+                            await updateFirmware([{ offset: 0x1000, file: fwPath }]);
+                        }
 
                         $("#firmware-upgrade-dialog article.done .icon").hide();
                         $("#firmware-upgrade-dialog article.done .icon.success").show();
@@ -204,6 +207,7 @@
                         <div class="icon"><i class="far fa-meh"></i></div>
                         <p>You haven't installed MicroPython or it's out of date.</p>
                         <select id="firmware-version-select"></select>
+                        <p class="c5-erase-warning" style="display: none">This upgrade erases all files on the board. Back up your files first.</p>
                         <div class="botton-group">
                             <button id="install-firmware-button">Upgrade Firmware</button>
                             <button id="continue-upload">Continue</button>

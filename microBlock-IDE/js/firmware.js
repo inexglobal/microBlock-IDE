@@ -1,4 +1,5 @@
 var firmwareUpdateMode = false;
+let skipFirmwareUpgrade = false;
 
 (() => {
     console.log("[firmware.js] loaded");
@@ -389,7 +390,10 @@ var firmwareUpdateMode = false;
 
         stopRP2DrivePolling();
 
-        if ((!isElectron) && (board?.chip === "ESP32")) {
+        // The C5 loader can borrow the IDE's existing serial connection on both platforms.
+        const useC5Loader = board.firmware.some(firmware => firmware.cpu === "ESP32-C5");
+        $("#firmware-upgrade-dialog .c5-erase-warning").toggle(useC5Loader);
+        if (!isElectron && board.chip === "ESP32" && !useC5Loader) {
             const w = 600, h = 460;
             const y = (window.top.outerHeight / 2) + window.top.screenY - (h / 2);
             const x = (window.top.outerWidth / 2) + window.top.screenX - (w / 2);
@@ -438,7 +442,28 @@ var firmwareUpdateMode = false;
         const chipId = board?.chip || "ESP32";
 
         let fwIndex = +$("#firmware-version-select").val();
-        let fwPath = board.firmware[fwIndex].path;
+        const firmware = board.firmware[fwIndex];
+        let fwPath = firmware.path;
+
+        if (firmware.cpu === "ESP32-C5") {
+            const previousAutoConnect = autoConnectFlag;
+            autoConnectFlag = false;
+            try {
+                if (!serialPort && !await serialConnect()) {
+                    showFirmwareDone(false, "Serial connection cancelled");
+                    return;
+                }
+                const { flashEsp32C5 } = await import("../firmware-update/esp32-c5.js");
+                const url = fwPath.startsWith("/") ? fwPath : `/boards/${board.id}/${fwPath}`;
+                await flashEsp32C5(firmwareSerialPort(), firmware, url, setFirmwareProgress);
+                showFirmwareDone(true, "Firmware Upgrade Successful");
+            } catch (error) {
+                showFirmwareDone(false, "Firmware Upgrade Fail : " + error.toString());
+            } finally {
+                autoConnectFlag = previousAutoConnect;
+            }
+            return;
+        }
 
         if (!isElectron) {
             fwPath = fwPath.startsWith("/") ? fwPath : `/boards/${boardId}/${fwPath}`;
@@ -754,7 +779,6 @@ var firmwareUpdateMode = false;
         $("#firmware-upgrade-dialog").hide();
     });
 
-    let skipFirmwareUpgrade = false;
     $("#continue-upload").off("click.firmware").on("click.firmware", () => {
         skipFirmwareUpgrade = true;
         $("#firmware-upgrade-dialog .close-btn").click();

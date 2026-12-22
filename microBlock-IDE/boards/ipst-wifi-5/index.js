@@ -9,6 +9,7 @@ addBoard({
         "IoT"
     ],
     chip: "ESP32",
+    uploadMode: "REPL",
     pins_define: {
         digital: [
             5,
@@ -57,10 +58,12 @@ addBoard({
         {
             name: "MicroPython for IPST-WiFi 5 V1.29.0",
             path: "firmware/IPST-WiFi5-20260824-v1.29.0.bin",
-            version: "V1.29.0",
-            date: "2026-08-24",
-            board: "IPST-WiFi 5",
-            cpu: "ESP32"
+            // Match the custom build's REPL banner, which differs from the filename.
+            version: "v1.29.0-dirty",
+            date: "2026-12-22",
+            board: "IPST-WiFi5",
+            cpu: "ESP32-C5",
+            sha256: "30c53aa03d2dd2eafe8778b53fef60c294e5270176bf2edefabadc831f8a2f0f"
         },
     ],
     usb: [

@@ -1,6 +1,50 @@
 let serialPort = null;
 let writer = null, reader = null;
 let serialLastData = "";
+let firmwareInput = null;
+
+// The terminal owns the open 115200-baud port. Lend its byte stream to
+// esptool-js without trying to open a second connection or lock a second writer.
+function firmwareSerialPort() {
+    const port = serialPort;
+    const output = writer;
+    const signals = { dtr: false, rts: false };
+    const send = action => new Promise((resolve, reject) => {
+        action(error => error ? reject(error) : resolve());
+    });
+    return {
+        getInfo: () => isElectron ? {} : port.getInfo(),
+        async open() {
+            this.readable = new ReadableStream({
+                start(controller) { firmwareInput = controller; },
+                cancel() { firmwareInput = null; }
+            });
+            this.writable = new WritableStream({
+                write: async data => {
+                    try {
+                        if (serialPort !== port) throw new Error("Serial port disconnected");
+                        if (isElectron) await send(done => port.write(Buffer.from(data), done));
+                        else await output.write(data);
+                    } catch (error) {
+                        // A failed write leaves esptool's writer locked.
+                        this.writable = null;
+                        throw error;
+                    }
+                }
+            });
+        },
+        setSignals(flags) {
+            if (!isElectron) return port.setSignals(flags);
+            if (flags.dataTerminalReady !== undefined) signals.dtr = flags.dataTerminalReady;
+            if (flags.requestToSend !== undefined) signals.rts = flags.requestToSend;
+            return send(done => port.set(signals, done));
+        },
+        async close() {
+            firmwareInput = null;
+            this.readable = this.writable = null;
+        }
+    };
+}
 
 const updateConnectionStatus = (state, portLabel) => {
     const statusText = {
@@ -108,6 +152,7 @@ let serialConnectWeb = async () => {
 
     serialPort.readable.pipeTo(new WritableStream({
         write(chunk) {
+            if (firmwareInput) return firmwareInput.enqueue(chunk);
             if (!firmwareUpdateMode) {
                 let terminalText = "";
                 for (let key of chunk) {
@@ -241,6 +286,7 @@ let serialConnectElectron = async (portName = "", autoConnect = false, uploadMod
     }
 
     serialPort.on("data", (chunk) => {
+        if (firmwareInput) return firmwareInput.enqueue(new Uint8Array(chunk));
         if (!firmwareUpdateMode) {
             if (typeof globalThis.appendTerminalOutput === "function") {
                 globalThis.appendTerminalOutput(chunk.toString());
@@ -988,28 +1034,19 @@ let realDeviceUploadFlow = async (code) => {
             }
         }
 
-        if (typeof skipFirmwareUpgrade === "undefined") skipFirmwareUpgrade = false;
-
-        // Check MicroPython version
-        if (boardId && !skipFirmwareUpgrade) {
-            let info = await method.getFirmwareInfo();
-            console.log("firmware info", info);
+        // Continue bypasses the firmware check for this upload only.
+        if (skipFirmwareUpgrade) {
+            skipFirmwareUpgrade = false;
+        } else if (boardId) {
+            const info = await method.getFirmwareInfo();
             updateFirmwareStatus(info && info.version);
-
-            let board = boards.find(board => board.id === boardId);
-            if (typeof board.firmware[0].version !== "undefined") {
-                if (board.firmware[0].version !== info.version) {
-                    if (typeof board.firmware[0].date !== "undefined") {
-                        let dbFwDate = new Date(board.firmware[0].date).getTime();
-                        let currentFwDate = new Date(info.date).getTime();
-                        if (currentFwDate < dbFwDate) {
-                            if (isElectron && typeof globalThis.firmwareUpgradeFlow === "function") {
-                                globalThis.firmwareUpgradeFlow();
-                            }
-                            throw "Upload fail: MicroPython firmware is out of date";
-                        }
-                    }
+            const firmware = board.firmware[0];
+            if (info && firmware?.version && firmware.version !== info.version &&
+                Date.parse(info.date) < Date.parse(firmware.date)) {
+                if ((isElectron || firmware.cpu === "ESP32-C5") && typeof globalThis.firmwareUpgradeFlow === "function") {
+                    globalThis.firmwareUpgradeFlow();
                 }
+                throw "Upload fail: MicroPython firmware is out of date";
             }
         }
 
