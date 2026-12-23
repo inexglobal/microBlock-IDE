@@ -31,6 +31,22 @@
         },
         {
             xml: `
+                <block type="ibit_oled_draw_bitmap" gap="12">
+                    <value name="x">
+                        <shadow type="math_number">
+                            <field name="NUM">0</field>
+                        </shadow>
+                    </value>
+                    <value name="y">
+                        <shadow type="math_number">
+                            <field name="NUM">0</field>
+                        </shadow>
+                    </value>
+                </block>
+            `
+        },
+        {
+            xml: `
                 <block type="ibit_oled_draw_line" gap="12">
                     <value name="x1">
                         <shadow type="math_number">

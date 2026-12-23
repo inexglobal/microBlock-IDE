@@ -1,4 +1,3 @@
-# SSD1306 driver adapted from microBlock's OLED extension for iBIT V3.
 from micropython import const
 import framebuf
 from machine import Pin, I2C
@@ -22,106 +21,117 @@ SET_PRECHARGE = const(0xD9)
 SET_VCOM_DESEL = const(0xDB)
 SET_CHARGE_PUMP = const(0x8D)
 
-class SSD1306_I2C(framebuf.FrameBuffer):
-    def __init__(self, height):
-        # Mbits and OpenBIT share this bus with the iBIT ADC at 0x4A.
-        self.i2c = I2C(0, scl=Pin(21), sda=Pin(22), freq=100000)
-        self.addr = 0x3C
-        self.temp = bytearray(2)
-        self.width = 128
-        self.height = height
-        self.pages = self.height // 8
-        self.buffer = bytearray(self.pages * self.width)
-        self.write_list = [b"\x40", self.buffer]
-        super().__init__(self.buffer, self.width, self.height, framebuf.MONO_VLSB)
-        self.init_display()
+ADDR = const(0x3C)
+pages = 64 // 8
 
-    def init_display(self):
-        for cmd in (
-            SET_DISP | 0x00,  # off
-            # address setting
-            SET_MEM_ADDR,
-            0x00,  # horizontal
-            # resolution and layout
-            SET_DISP_START_LINE | 0x00,
-            SET_SEG_REMAP | 0x01,  # column addr 127 mapped to SEG0
-            SET_MUX_RATIO,
-            self.height - 1,
-            SET_COM_OUT_DIR | 0x08,  # scan from COM[N] to COM0
-            SET_DISP_OFFSET,
-            0x00,
-            SET_COM_PIN_CFG,
-            0x02 if self.height == 32 else 0x12,
-            # timing and driving scheme
-            SET_DISP_CLK_DIV,
-            0x80,
-            SET_PRECHARGE,
-            0xF1,
-            SET_VCOM_DESEL,
-            0x30,  # 0.83*Vcc
-            # display
-            SET_CONTRAST,
-            0xFF,  # maximum
-            SET_ENTIRE_ON,  # output follows RAM contents
-            SET_NORM_INV,  # not inverted
-            # charge pump
-            SET_CHARGE_PUMP,
-            0x14,
-        ):
-            self.write_cmd(cmd)
-        self.fill(0)
-        # Keep the panel off until the first complete frame is ready.
-        self._enabled = False
+i2c = I2C(0, scl=Pin(21), sda=Pin(22), freq=400000)
+buffer = bytearray(pages * 128)
+fbuff = framebuf.FrameBuffer(buffer, 128, 64, framebuf.MONO_VLSB)
 
-    def show(self):
-        self.write_cmd(SET_COL_ADDR)
-        self.write_cmd(0)
-        self.write_cmd(self.width - 1)
-        self.write_cmd(SET_PAGE_ADDR)
-        self.write_cmd(0)
-        self.write_cmd(self.pages - 1)
-        self.i2c.writevto(self.addr, self.write_list)
-        if not self._enabled:
-            self.write_cmd(SET_DISP | 0x01)
-            self._enabled = True
+connected = False
 
-    def write_cmd(self, cmd):
-        self.temp[0] = 0x80  # Co=1, D/C#=0
-        self.temp[1] = cmd
-        self.i2c.writeto(self.addr, self.temp)
+def write_cmd(cmd):
+    i2c.writeto(ADDR, bytes([ 0x80, cmd ]))
 
-
-_display = None
-
-
-def init(height=64):
-    global _display
-    _display = SSD1306_I2C(height)
-
-
-def _screen():
-    if _display is None:
-        init()
-    return _display
-
-
-def text(value, x, y):
-    _screen().text(str(value), int(x), int(y), 1)
-
-
-def line(x1, y1, x2, y2):
-    _screen().line(int(x1), int(y1), int(x2), int(y2), 1)
-
-
-def rect(x, y, width, height, fill=False):
-    screen = _screen()
-    draw = screen.fill_rect if fill else screen.rect
-    draw(int(x), int(y), int(width), int(height), 1)
-
-
-def fill(color):
-    _screen().fill(color)
-
+def write_data(buf):
+    write_list = [b"\x40", None]  # Co=0, D/C#=1
+    write_list[1] = buf
+    i2c.writevto(ADDR, write_list)
 
 def show():
-    _screen().show()
+    if not connected:
+        return
+    write_cmd(SET_COL_ADDR)
+    write_cmd(0)
+    write_cmd(128 - 1)
+    write_cmd(SET_PAGE_ADDR)
+    write_cmd(0)
+    write_cmd(pages - 1)
+    write_data(buffer)
+
+def poweroff():
+    write_cmd(SET_DISP | 0x00)
+
+def poweron():
+    write_cmd(SET_DISP | 0x01)
+
+def contrast(contrast):
+    write_cmd(SET_CONTRAST)
+    write_cmd(contrast)
+
+def invert(invert):
+    write_cmd(SET_NORM_INV | (invert & 1))
+
+def fill(c):
+    fbuff.fill(c)
+
+def pixel(x, y, c):
+    fbuff.pixel(x, y, c)
+
+def scroll(dx, dy):
+    fbuff.scroll(dx, dy)
+
+def text(string, x, y, c=1):
+    fbuff.text(string, x, y, c)
+
+def hline(x, y, w, c):
+    fbuff.hline(x, y, w, c)
+
+def vline(x, y, h, c):
+    fbuff.vline(x, y, h, c)
+
+def line(x1, y1, x2, y2, c):
+    fbuff.line(x1, y1, x2, y2, c)
+
+def rect(x, y, w, h, c):
+    fbuff.rect(x, y, w, h, c)
+
+def fill_rect(x, y, w, h, c):
+    fbuff.fill_rect(x, y, w, h, c)
+
+def blit(fbuf, x, y):
+    fbuff.blit(fbuf, x, y)
+
+def image(imageData, x, y):
+    buffer = bytearray(imageData[2:])
+    fbuff.blit(framebuf.FrameBuffer(buffer, int(imageData[0]), int(imageData[1]), framebuf.MONO_HLSB), x, y)
+    buffer = None
+
+setupCMD = (
+    SET_DISP | 0x00,  # off
+    # address setting
+    SET_MEM_ADDR, 0x00,  # horizontal
+    # resolution and layout
+    SET_DISP_START_LINE | 0x00,
+    SET_SEG_REMAP | 0x01,  # column addr 127 mapped to SEG0
+    SET_MUX_RATIO, 64 - 1,
+    SET_COM_OUT_DIR | 0x08,  # scan from COM[N] to COM0
+    SET_DISP_OFFSET, 0x00,
+    SET_COM_PIN_CFG, 0x12,
+    # timing and driving scheme
+    SET_DISP_CLK_DIV, 0x80,
+    SET_PRECHARGE, 0xF1,
+    SET_VCOM_DESEL, 0x30,  # 0.83*Vcc
+    # display
+    SET_CONTRAST, 0xFF,  # maximum
+    SET_ENTIRE_ON,  # output follows RAM contents
+    SET_NORM_INV,  # not inverted
+    SET_CHARGE_PUMP, 0x14, # charge pump
+    SET_DISP | 0x01, # on
+)
+
+def init():
+    # Call again to use a display that was connected after power-on.
+    global connected
+    try:
+        for cmd in setupCMD:
+            write_cmd(cmd)
+        connected = True
+        fill(0)
+        show()
+    except OSError:
+        connected = False
+    return connected
+
+if not init():
+    print("OLED not found at 0x3C")

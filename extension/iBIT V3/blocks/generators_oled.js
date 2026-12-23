@@ -25,4 +25,14 @@
     generators.ibit_oled_fill = () => oledCall('fill', 1);
     generators.ibit_oled_clear = () => oledCall('fill', 0);
     generators.ibit_oled_show = () => oledCall('show');
+
+    generators.ibit_oled_draw_bitmap = block => {
+        python.definitions_['import_framebuf'] = 'import framebuf';
+
+        const bitmap = block.getFieldValue('image');
+        const x = value(block, 'x');
+        const y = value(block, 'y');
+
+        return oledCall('image', `b"${bitmap}"`, x, y);
+    };
 })();

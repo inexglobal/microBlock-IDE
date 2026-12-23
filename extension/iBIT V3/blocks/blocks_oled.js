@@ -87,5 +87,30 @@ Blockly.defineBlocksWithJsonArray([
         "nextStatement": null,
         "colour": "#2980B9",
         "tooltip": "iBIT V3 › OLED\nSend the entire buffer to the OLED screen."
-    }
+    },
+    {
+        "type": "ibit_oled_draw_bitmap",
+        "message0": "OLED draw bitmap %1 at x %2 y %3",
+        "args0": [
+            {
+                "type": "field_bitmap",
+                "name": "image"
+            },
+            {
+                "type": "input_value",
+                "name": "x",
+                "check": "Number"
+            },
+            {
+                "type": "input_value",
+                "name": "y",
+                "check": "Number"
+            }
+        ],
+        "inputsInline": true,
+        "previousStatement": null,
+        "nextStatement": null,
+        "colour": "#2980B9",
+        "tooltip": "iBIT V3 › OLED\nDraw a bitmap in the buffer. Use OLED show to display it."
+    },
 ]);

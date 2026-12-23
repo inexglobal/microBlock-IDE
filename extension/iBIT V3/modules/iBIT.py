@@ -2,13 +2,14 @@ import sys
 from machine import Pin, PWM, I2C, ADC as PinADC
 
 _ESP32 = sys.platform == "esp32"
+
 if _ESP32:
-    # OpenBIT and Mbits edge connector. GPIO36 is input-only.
-    P1, P2, P4, P8, P9, P10, P12 = 32, 33, 27, 4, 36, 14, 15
+    # OpenBIT and Mbits edge connector.
+    P1, P2, P4, P8, P10, P12 = 32, 33, 27, 4, 14, 15
     P13, P14, P15, P16 = 18, 19, 23, 2
 else:
     # Native GPIO numbering on other MicroPython ports.
-    P1, P2, P4, P8, P9, P10, P12 = 1, 2, 4, 8, 9, 10, 12
+    P1, P2, P4, P8, P10, P12 = 1, 2, 4, 8, 10, 12
     P13, P14, P15, P16 = 13, 14, 15, 16
 
 class Motor:
@@ -48,8 +49,8 @@ def _release_pwm(pin):
 
 
 def _output_pin(pin):
-    if _ESP32 and pin == P9:
-        raise ValueError("P9 (GPIO36) is input-only")
+    if _ESP32 and pin in (34, 35, 36, 37, 38, 39):
+        raise ValueError("GPIO{} is input-only".format(pin))
     return Pin(pin, Pin.OUT)
 
 
@@ -115,10 +116,17 @@ class Servo:
             _write_pwm(self.pin, 50, 0)
             _release_pwm(self.pin)
 
-servos = {pin: Servo(pin) for pin in (P4, P8, P10, P12)}
+# iBIT V3 servo channel mapping.
+servos = {
+    pin: Servo(pin)
+    for pin in (P4, P8, P10, P12)
+}
+
 # Keep the channel numbers used by older projects.
-SV1 = servos[P8]
-SV2 = servos[P12]
+SV1 = servos[P4]
+SV2 = servos[P8]
+SV3 = servos[P10]
+SV4 = servos[P12]
 
 ADS7828_ADDR = 0x4A
 

@@ -1,18 +1,21 @@
 <!DOCTYPE html>
 <html>
-    <head>
-        <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>microBlock IDE</title>
-        <meta name="description" content="Program a microcontroller with Block & MicroPython, Use without install and Free !">
-        <meta name="theme-color" content="#F1C40F" />
-        <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https: http: ws: wss:; worker-src 'self' blob:; child-src 'self' blob:; object-src 'none'; base-uri 'self'">
-        <link rel="icon" href="favicon.ico" sizes="64x64">
-        <link rel="manifest" href="manifest.json">
 
-        <script>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>microBlock IDE</title>
+    <meta name="description"
+        content="Program a microcontroller with Block & MicroPython, Use without install and Free !">
+    <meta name="theme-color" content="#F1C40F" />
+    <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self' 'unsafe-inline' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https: http: ws: wss:; worker-src 'self' blob:; child-src 'self' blob:; object-src 'none'; base-uri 'self'">
+    <link rel="icon" href="favicon.ico" sizes="64x64">
+    <link rel="manifest" href="manifest.json">
+
+    <script>
         const isElectron = navigator.userAgent.toLowerCase().indexOf("electron/") >= 0;
-        
+
         if (isElectron) {
             console.log("This is electron !");
 
@@ -38,12 +41,12 @@
             execAsync = promisify(exec);
 
             dive = require('dive');
-			
-			sharedObj = remote.getGlobal('sharedObj');
-            
+
+            sharedObj = remote.getGlobal('sharedObj');
+
             pjson = require(`${sharedObj.rootPath}/../package.json`);
 
-            
+
             ipcRenderer = require('electron').ipcRenderer;
 
             rootPath = "/.";
@@ -61,224 +64,257 @@
         let pageParams = new URLSearchParams(location.search);
         let isEmbed = pageParams.get("embed") !== null;
 
-        const MODE_REAL_DEVICE  = 0;
-        const MODE_SIMULATOR    = 1;
+        const MODE_REAL_DEVICE = 0;
+        const MODE_SIMULATOR = 1;
 
         let deviceMode = MODE_REAL_DEVICE;
-        </script>
+    </script>
 
-        <!-- Blockly -->
-        <script src="blockly/blockly_compressed.js"></script>
-        <script src="blockly/blocks_compressed.js"></script>
-        <script src="blockly/python_compressed.js"></script>
-        <script src="blockly/javascript_compressed.js"></script>
-        <script src="blockly/msg/en.js"></script>
+    <!-- Blockly -->
+    <script src="blockly/blockly_compressed.js"></script>
+    <script src="blockly/blocks_compressed.js"></script>
+    <script src="blockly/python_compressed.js"></script>
+    <script src="blockly/javascript_compressed.js"></script>
+    <script src="blockly/msg/en.js"></script>
 
-        <!-- Blockly Plugin -->
-        <script src="plug-in/block-plus-minus/index.js"></script>
-        <script src="js/blockly-compatibility.js"></script>
+    <!-- Blockly Plugin -->
+    <script src="plug-in/block-plus-minus/index.js"></script>
+    <script src="js/blockly-compatibility.js"></script>
 
-        <!-- Insert this line above script imports  -->
-        <script>
+    <!-- Insert this line above script imports  -->
+    <script>
         if (typeof module === 'object') {
-            window.module = module; 
+            window.module = module;
             module = undefined;
         }
-        </script>
+    </script>
 
-        <!-- jQuery -->
-        <script src="js/jquery-3.5.1.min.js"></script>
+    <!-- jQuery -->
+    <script src="js/jquery-3.5.1.min.js"></script>
 
-        <!-- Lodash -->
-        <script src="js/lodash.min.js"></script>
+    <!-- Lodash -->
+    <script src="js/lodash.min.js"></script>
 
-        <!-- zlib -->
-        <script src="js/pako.min.js"></script>
-        <script src="js/zip.min.js"></script>
+    <!-- zlib -->
+    <script src="js/pako.min.js"></script>
+    <script src="js/zip.min.js"></script>
 
-        <!-- MD5 -->
-        <script src="js/md5.min.js"></script>
+    <!-- MD5 -->
+    <script src="js/md5.min.js"></script>
 
-        <!-- Insert this line after script imports -->
-        <script>if (window.module) module = window.module;</script>
+    <!-- Blockly Custom Fields -->
+    <script src="js/field_bitmap.js"></script>
+    <!-- Insert this line after script imports -->
+    <script>if (window.module) module = window.module;</script>
 
-        <script src="js/menu.js"></script>
+    <script src="js/menu.js"></script>
 
-        <!-- Notiflix -->
-        <link rel="stylesheet" href="notiflix/notiflix-2.3.3.min.css">
-        <script src="notiflix/notiflix-2.3.3.min.js"></script>
+    <!-- Notiflix -->
+    <link rel="stylesheet" href="notiflix/notiflix-2.3.3.min.css">
+    <script src="notiflix/notiflix-2.3.3.min.js"></script>
 
-        <!-- Tippy.js -->
-        <script src="tippyjs/popper.min.js"></script>
-        <script src="tippyjs/tippy-bundle.umd.min.js"></script>
+    <!-- Tippy.js -->
+    <script src="tippyjs/popper.min.js"></script>
+    <script src="tippyjs/tippy-bundle.umd.min.js"></script>
 
-        <!-- term.js -->
-        <!-- <script src="term.js/src/term.js"></script> -->
+    <!-- term.js -->
+    <!-- <script src="term.js/src/term.js"></script> -->
 
-        <!-- xterm.js -->
-        <link rel="stylesheet" href="xterm.js/xterm.css">
-        <script src="xterm.js/xterm.js"></script>
-        <script src="xterm.js/xterm-addon-fit.js"></script>
+    <!-- xterm.js -->
+    <link rel="stylesheet" href="xterm.js/xterm.css">
+    <script src="xterm.js/xterm.js"></script>
+    <script src="xterm.js/xterm-addon-fit.js"></script>
 
-        <!-- esptool.js -->
-        <script src="js/utilities.js"></script>
-        <script src="js/esptool.js"></script>
+    <!-- esptool.js -->
+    <script src="js/utilities.js"></script>
+    <script src="js/esptool.js"></script>
 
-        <!-- Monaco -->
-        <link rel="stylesheet" href="monaco-editor/min/vs/editor/editor.main.css">
+    <!-- Monaco -->
+    <link rel="stylesheet" href="monaco-editor/min/vs/editor/editor.main.css">
 
-        <!-- Font Awesome -->
-        <link rel="stylesheet" href="fontawesome/css/all.min.css">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="fontawesome/css/all.min.css">
 
-        <!-- Animate.css -->
-        <link rel="stylesheet" href="css/animate.min.css">
+    <!-- Animate.css -->
+    <link rel="stylesheet" href="css/animate.min.css">
 
-        <link rel="stylesheet" href="css/simulator.css">
-        <link rel="stylesheet" href="css/note.css">
-        <link rel="stylesheet" href="css/style.css">
-    </head>
+    <link rel="stylesheet" href="css/simulator.css">
+    <link rel="stylesheet" href="css/note.css">
+    <link rel="stylesheet" href="css/style.css">
+</head>
 
-    <body>
-        <div id="full-loading">
-            <div class="box">
-                <img src="favicon.png" alt="">
-                <div class="label">Loading...</div>
-            </div>
+<body>
+    <div id="full-loading">
+        <div class="box">
+            <img src="favicon.png" alt="">
+            <div class="label">Loading...</div>
         </div>
-        <section class="page">
-            <article class="main">
-                <header>
-                    <div class="left">
-                        <button id="file-explorer-open-btn">
-                            <i class="fas fa-bars"></i>
-                        </button>
-                        <div class="header-logo animate__animated animate__bounceInLeft">microBlock</div>
-                    </div>
-                    <div class="center">
-                        <ul class="switch-mode" id="mode-select-switch">
-                            <li data-value="1" data-tippy-content="Switch to Block mode" class="active">Block</li>
-                            <li data-value="2" data-tippy-content="Switch to Code mode">Code</li>
-                        </ul>
-                    </div>
-                    <div class="right">
-                        <ul class="top-bar-button">
-                            <li><button id="switch-to-sim-mode" style="display: none;" data-tippy-content="Switch to Simulator Mode"><i class="fas fa-hat-wizard"></i></button></li>
-                            <li><button id="switch-to-real-mode" style="display: none;" data-tippy-content="Switch to Real Mode"><i class="fas fa-microchip"></i></button></li>
-                            <li><button id="install-pwa" style="display: none;" onclick="installPWA()" data-tippy-content="Install microBlock to your PC"><i class="fas fa-download"></i></button></li>
-                            <li><button id="open-extension-dialog" data-tippy-content="Extension"><i class="fas fa-cubes"></i></button></li>
-                            <li><button id="open-dashboard" data-tippy-content="Dashboard"><i class="fas fa-chart-line"></i></button></li>
-                            <!-- Temporarily hidden until the Examples feature is ready.
+    </div>
+    <section class="page">
+        <article class="main">
+            <header>
+                <div class="left">
+                    <button id="file-explorer-open-btn">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <div class="header-logo animate__animated animate__bounceInLeft">microBlock</div>
+                </div>
+                <div class="center">
+                    <ul class="switch-mode" id="mode-select-switch">
+                        <li data-value="1" data-tippy-content="Switch to Block mode" class="active">Block</li>
+                        <li data-value="2" data-tippy-content="Switch to Code mode">Code</li>
+                    </ul>
+                </div>
+                <div class="right">
+                    <ul class="top-bar-button">
+                        <li><button id="switch-to-sim-mode" style="display: none;"
+                                data-tippy-content="Switch to Simulator Mode"><i class="fas fa-hat-wizard"></i></button>
+                        </li>
+                        <li><button id="switch-to-real-mode" style="display: none;"
+                                data-tippy-content="Switch to Real Mode"><i class="fas fa-microchip"></i></button></li>
+                        <li><button id="install-pwa" style="display: none;" onclick="installPWA()"
+                                data-tippy-content="Install microBlock to your PC"><i
+                                    class="fas fa-download"></i></button></li>
+                        <li><button id="open-extension-dialog" data-tippy-content="Extension"><i
+                                    class="fas fa-cubes"></i></button></li>
+                        <li><button id="open-dashboard" data-tippy-content="Dashboard"><i
+                                    class="fas fa-chart-line"></i></button></li>
+                        <!-- Temporarily hidden until the Examples feature is ready.
                             <li><button id="open-example-dialog" data-tippy-content="Examples"><i class="fas fa-book"></i></button></li>
                             -->
-                            <li><button id="open-project-history" data-tippy-content="Project History"><i class="fas fa-history"></i></button></li>
-                            <li><button id="open-workspace-search" data-tippy-content="Find in Workspace"><i class="fas fa-search"></i></button></li>
-                            <li><button id="toggle-sound" data-tippy-content="Turn Sound Off" aria-label="Turn Sound Off" aria-pressed="false"><i class="fas fa-volume-up"></i></button></li>
-                            <li><button id="open-help" data-tippy-content="Help"><i class="fas fa-question"></i></button></li>
-                            <li><button type="button" id="code-share" data-tippy-content="Export" aria-label="Export" aria-haspopup="dialog" aria-controls="code-share-dialog"><i class="fas fa-file-export" aria-hidden="true"></i><span>Export</span></button></li>
-                        </ul>
-                        <ul class="embed-only top-bar-button" style="display: none;">
-                            <li><button id="embed-edit" data-tippy-content="Upload & Edit"><i class="fas fa-external-link-alt"></i></button></li>
-                        </ul>
-                    </div>
-                </header>
-                <section id="blocks-editor">
-                    <!-- <section class="block-category">
+                        <li><button id="open-project-history" data-tippy-content="Project History"><i
+                                    class="fas fa-history"></i></button></li>
+                        <li><button id="open-workspace-search" data-tippy-content="Find in Workspace"><i
+                                    class="fas fa-search"></i></button></li>
+                        <li><button id="toggle-sound" data-tippy-content="Turn Sound Off" aria-label="Turn Sound Off"
+                                aria-pressed="false"><i class="fas fa-volume-up"></i></button></li>
+                        <li><button id="open-help" data-tippy-content="Help"><i class="fas fa-question"></i></button>
+                        </li>
+                        <li><button type="button" id="code-share" data-tippy-content="Export" aria-label="Export"
+                                aria-haspopup="dialog" aria-controls="code-share-dialog"><i class="fas fa-file-export"
+                                    aria-hidden="true"></i><span>Export</span></button></li>
+                    </ul>
+                    <ul class="embed-only top-bar-button" style="display: none;">
+                        <li><button id="embed-edit" data-tippy-content="Upload & Edit"><i
+                                    class="fas fa-external-link-alt"></i></button></li>
+                    </ul>
+                </div>
+            </header>
+            <section id="blocks-editor">
+                <!-- <section class="block-category">
                         <ul id="blockCategoryList"> -->
-                            <!--
+                <!--
                             <li>
                                 <div class="icon"></div>
                                 <div class="label"></div>
                             </li>
                             -->
-                        <!-- </ul>
+                <!-- </ul>
                     </section> -->
-                    <section class="work-box">
-                        <div id="blocklyArea"></div>
-                        <div id="blocklyDiv" style="position: absolute;"></div>
-                    </section>
+                <section class="work-box">
+                    <div id="blocklyArea"></div>
+                    <div id="blocklyDiv" style="position: absolute;"></div>
                 </section>
-                <section id="code-editor">
-                    <article></article>
-                </section>
-                <footer>
-                    <div class="control-box">
-                        <ul class="button-list left">
-                            <li><button id="new-project" data-tippy-content="New project"><i class="far fa-file"></i></button></li>
-                            <li><input type="text" id="project-name" value="myProject" placeholder="Project Name"></li>
-                            <li><button id="save-project" data-tippy-content="Save project"><i class="far fa-save"></i></button></li>
-                            <li><button id="open-project" data-tippy-content="Open project"><i class="far fa-folder-open"></i></button></li>
+            </section>
+            <section id="code-editor">
+                <article></article>
+            </section>
+            <footer>
+                <div class="control-box">
+                    <ul class="button-list left">
+                        <li><button id="new-project" data-tippy-content="New project"><i
+                                    class="far fa-file"></i></button></li>
+                        <li><input type="text" id="project-name" value="myProject" placeholder="Project Name"></li>
+                        <li><button id="save-project" data-tippy-content="Save project"><i
+                                    class="far fa-save"></i></button></li>
+                        <li><button id="open-project" data-tippy-content="Open project"><i
+                                    class="far fa-folder-open"></i></button></li>
+                    </ul>
+                    <ul class="button-list center">
+                        <li>
+                            <button id="upload-program" data-tippy-content="Upload" class="zoom">
+                                <div><i class="fas fa-upload"></i></div>
+                            </button>
+                        </li>
+                    </ul>
+                    <ul class="button-list right">
+                        <li><button type="button" id="open-note" class="panel-toggle" data-tippy-content="Open Note"
+                                aria-label="Open Note" aria-controls="note" aria-expanded="false"
+                                aria-pressed="false"><i class="fas fa-sticky-note"></i></button></li>
+                        <li><button type="button" id="open-terminal" class="panel-toggle"
+                                data-tippy-content="Open Terminal" aria-label="Open Terminal" aria-controls="terminal"
+                                aria-expanded="false" aria-pressed="false"><i class="fas fa-terminal"></i></button></li>
+                    </ul>
+                </div>
+                <div class="status-bar">
+                    <div class="left" id="text-status">Not do anything</div>
+                    <div class="right">
+                        <ul>
+                            <li>Board: <span id="board-name">None</span></li>
+                            <li class="port-status-item"><span id="connection-indicator"
+                                    class="connection-indicator is-disconnected" role="status" aria-label="Disconnected"
+                                    title="Disconnected"></span>Port: <span id="port-name">DISCONNECT</span></li>
+                            <!-- <li>Level: <span id="level-name">None</span></li> -->
+                            <li>Mode: <span id="device-mode-name">None</span></li>
+                            <li id="firmware-version-status" class="firmware-version-status" style="display: none;">FW:
+                                <span id="firmware-version"></span></li>
+                            <li class="workspace-view-status">Zoom: <span id="workspace-actual-size">100%</span></li>
+                            <li class="app-version-status">App: v<span id="app-current-version">3.2.0</span></li>
                         </ul>
-                        <ul class="button-list center">
-                            <li>
-                                <button id="upload-program" data-tippy-content="Upload" class="zoom">
-                                    <div><i class="fas fa-upload"></i></div>
-                                </button>
-                            </li>
-                        </ul>
-                        <ul class="button-list right">
-                            <li><button type="button" id="open-note" class="panel-toggle" data-tippy-content="Open Note" aria-label="Open Note" aria-controls="note" aria-expanded="false" aria-pressed="false"><i class="fas fa-sticky-note"></i></button></li>
-                            <li><button type="button" id="open-terminal" class="panel-toggle" data-tippy-content="Open Terminal" aria-label="Open Terminal" aria-controls="terminal" aria-expanded="false" aria-pressed="false"><i class="fas fa-terminal"></i></button></li>
-                        </ul>
                     </div>
-                    <div class="status-bar">
-                        <div class="left" id="text-status">Not do anything</div>
-                        <div class="right">
-                            <ul>
-                                <li>Board: <span id="board-name">None</span></li>
-                                <li class="port-status-item"><span id="connection-indicator" class="connection-indicator is-disconnected" role="status" aria-label="Disconnected" title="Disconnected"></span>Port: <span id="port-name">DISCONNECT</span></li>
-                                <!-- <li>Level: <span id="level-name">None</span></li> -->
-                                <li>Mode: <span id="device-mode-name">None</span></li>
-                                <li id="firmware-version-status" class="firmware-version-status" style="display: none;">FW: <span id="firmware-version"></span></li>
-                                <li class="workspace-view-status">Zoom: <span id="workspace-actual-size">100%</span></li>
-                                <li class="app-version-status">App: v<span id="app-current-version">3.2.0</span></li>
-                            </ul>
-                        </div>
-                    </div>
-                </footer>
-            </article>
+                </div>
+            </footer>
+        </article>
 
-            <!-- Right Terminal -->
-            <article id="terminal">
-                <header>
-                    <div class="title">Terminal</div>
-                    <div class="icon" role="toolbar" aria-label="Terminal Controls">
-                        <button type="button" id="connect-device" data-tippy-content="Connect" aria-label="Connect"><i class="fas fa-link"></i></button>
-                        <button type="button" id="disconnect-device" data-tippy-content="Disconnect" aria-label="Disconnect"><i class="fas fa-comment-slash"></i></button>
-                        <button type="button" id="toggle-terminal-timestamps" data-tippy-content="Show Timestamps" aria-label="Show Timestamps" aria-pressed="false"><i class="far fa-clock"></i></button>
-                        <button type="button" id="export-terminal-log" data-tippy-content="Export Log" aria-label="Export Log"><i class="fas fa-file-download"></i></button>
-                        <button type="button" id="clear-terminal" data-tippy-content="Clear" aria-label="Clear"><i class="fas fa-eraser"></i></button>
-                        <button type="button" id="close-terminal" data-tippy-content="Close" aria-label="Close"><i class="fas fa-times"></i></button>
-                    </div>
-                </header>
-                <section contenteditable="true"></section>
-            </article>
+        <!-- Right Terminal -->
+        <article id="terminal">
+            <header>
+                <div class="title">Terminal</div>
+                <div class="icon" role="toolbar" aria-label="Terminal Controls">
+                    <button type="button" id="connect-device" data-tippy-content="Connect" aria-label="Connect"><i
+                            class="fas fa-link"></i></button>
+                    <button type="button" id="disconnect-device" data-tippy-content="Disconnect"
+                        aria-label="Disconnect"><i class="fas fa-comment-slash"></i></button>
+                    <button type="button" id="toggle-terminal-timestamps" data-tippy-content="Show Timestamps"
+                        aria-label="Show Timestamps" aria-pressed="false"><i class="far fa-clock"></i></button>
+                    <button type="button" id="export-terminal-log" data-tippy-content="Export Log"
+                        aria-label="Export Log"><i class="fas fa-file-download"></i></button>
+                    <button type="button" id="clear-terminal" data-tippy-content="Clear" aria-label="Clear"><i
+                            class="fas fa-eraser"></i></button>
+                    <button type="button" id="close-terminal" data-tippy-content="Close" aria-label="Close"><i
+                            class="fas fa-times"></i></button>
+                </div>
+            </header>
+            <section contenteditable="true"></section>
+        </article>
 
-            <!-- Right Simulator -->
-            <article id="simulator">
-                <header>
-                    <div class="title">Simulator</div>
-                    <div class="icon">
-                        <button id="sim-stop" data-tippy-content="Stop"><i class="fas fa-stop"></i></button>
-                        <button id="sim-force-reset" data-tippy-content="Force Reset"><i class="fas fa-redo-alt"></i></button>
-                    </div>
-                </header>
-                <section>
-                    <iframe src=""></iframe>
-                </section>
-            </article>
+        <!-- Right Simulator -->
+        <article id="simulator">
+            <header>
+                <div class="title">Simulator</div>
+                <div class="icon">
+                    <button id="sim-stop" data-tippy-content="Stop"><i class="fas fa-stop"></i></button>
+                    <button id="sim-force-reset" data-tippy-content="Force Reset"><i
+                            class="fas fa-redo-alt"></i></button>
+                </div>
+            </header>
+            <section>
+                <iframe src=""></iframe>
+            </section>
+        </article>
 
-            <!-- Right Note -->
-            <article id="note">
-                <header>
-                    <div class="title">Note</div>
-                    <div class="icon">
-                        <button id="new-note" data-tippy-content="New"><i class="fas fa-plus"></i></button>
-                        <button id="close-note" data-tippy-content="Close"><i class="fas fa-times"></i></button>
-                    </div>
-                </header>
-                <section>
-                    <ul id="note-box-list">
-                        <!-- <li>
+        <!-- Right Note -->
+        <article id="note">
+            <header>
+                <div class="title">Note</div>
+                <div class="icon">
+                    <button id="new-note" data-tippy-content="New"><i class="fas fa-plus"></i></button>
+                    <button id="close-note" data-tippy-content="Close"><i class="fas fa-times"></i></button>
+                </div>
+            </header>
+            <section>
+                <ul id="note-box-list">
+                    <!-- <li>
                             <div class="note-box-main blue">
                                 <header><div contenteditable="true">ทดสอบ ๆ</div></header>
                                 <div class="sub-header">แก้ไขเมื่อ 12 ม.ค. 2565</div>
@@ -299,355 +335,447 @@
                                 </footer>
                             </div>
                         </li> -->
-                    </ul>
-                </section>
-            </article>
-        </section>
-
-        <article id="terminal-h-resize"></article>
-        <article id="note-h-resize"></article>
-
-        <div id="dialog-backdrop"></div>
-
-        <div class="dialog" id="extension-dialog">
-            <header>
-                <div class="title">Extension</div>
-                <div class="center">
-                    <input type="text" id="extension-keyword" placeholder="Search">
-                </div>
-                <div class="icon">
-                    <button id="open-extension-creator" data-tippy-content="Extension Creator">
-                        <i class="fas fa-plus"></i>
-                    </button>
-                    <button data-tippy-content="Close" class="close-dialog"><i class="fas fa-times"></i></button>
-                    <div class="add-extension-box">
-                        <form action="#" method="POST" id="form-add-extension">
-                            <label for="extension-github-url">GitHug Repository URL</label>
-                            <input type="url" id="extension-github-url" name="extension-github-url" autocomplete="off" placeholder="https://github.com/username/repository" required>
-                            <button type="submit">Add Extension</button>
-                            <button type="reset">Cancel</button>
-                        </form>
-                    </div>
-                </div>
-            </header>
-            <section class="extension-work-box">
-                <ul class="extension-category-list">
-                    <li class="active">All</li>
-                    <li>Display</li>
-                    <li>Communication</li>
-                    <li>Signal Input/Output</li>
-                    <li>Sensors</li>
-                    <li>Device Control</li>
-                    <li>Timing</li>
-                    <li>Data Storage</li>
-                    <li>Data Processing</li>
-                    <li>Other</li>
-                    <li class="hr"></li>
-                    <li>Installed</li>
-                </ul>
-                <ul class="extension-list">
-                    <li>
-                        <div class="extension-box" data-extension-id="1">
-                            <div class="header">
-                                <div class="cover">
-                                    <img src="images/icon/led.png" alt="">
-                                </div>
-                                <div class="detail">
-                                    <div class="name">MQTT<span class="installed-icon"><i class="fas fa-check-circle"></i></span></div>
-                                    <div class="author">Sonthaya Nongnuch</div>
-                                    <div class="other">
-                                        <span class="version">1.0.0</span>
-                                        <a href="https://www." target="_blank"><i class="fab fa-github"></i></a>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="description">Connect everything with MQTT</div>
-                            <div class="button">
-                                <button class="extension-install"><i class="fas fa-download"></i> Install</button>
-                                <button class="extension-uninstall"><i class="fas fa-trash-alt"></i> Uninstall</button>
-                            </div>
-                        </div>
-                    </li>
                 </ul>
             </section>
-        </div>
+        </article>
+    </section>
 
-        <div id="project-create-dialog">
+    <article id="terminal-h-resize"></article>
+    <article id="note-h-resize"></article>
+
+    <div id="dialog-backdrop"></div>
+
+    <div class="dialog" id="extension-dialog">
+        <header>
+            <div class="title">Extension</div>
+            <div class="center">
+                <input type="text" id="extension-keyword" placeholder="Search">
+            </div>
+            <div class="icon">
+                <button id="open-extension-creator" data-tippy-content="Extension Creator">
+                    <i class="fas fa-plus"></i>
+                </button>
+                <button data-tippy-content="Close" class="close-dialog"><i class="fas fa-times"></i></button>
+                <div class="add-extension-box">
+                    <form action="#" method="POST" id="form-add-extension">
+                        <label for="extension-github-url">GitHug Repository URL</label>
+                        <input type="url" id="extension-github-url" name="extension-github-url" autocomplete="off"
+                            placeholder="https://github.com/username/repository" required>
+                        <button type="submit">Add Extension</button>
+                        <button type="reset">Cancel</button>
+                    </form>
+                </div>
+            </div>
+        </header>
+        <section class="extension-work-box">
+            <ul class="extension-category-list">
+                <li class="active">All</li>
+                <li>Display</li>
+                <li>Communication</li>
+                <li>Signal Input/Output</li>
+                <li>Sensors</li>
+                <li>Device Control</li>
+                <li>Timing</li>
+                <li>Data Storage</li>
+                <li>Data Processing</li>
+                <li>Other</li>
+                <li class="hr"></li>
+                <li>Installed</li>
+            </ul>
+            <ul class="extension-list">
+                <li>
+                    <div class="extension-box" data-extension-id="1">
+                        <div class="header">
+                            <div class="cover">
+                                <img src="images/icon/led.png" alt="">
+                            </div>
+                            <div class="detail">
+                                <div class="name">MQTT<span class="installed-icon"><i
+                                            class="fas fa-check-circle"></i></span></div>
+                                <div class="author">Sonthaya Nongnuch</div>
+                                <div class="other">
+                                    <span class="version">1.0.0</span>
+                                    <a href="https://www." target="_blank"><i class="fab fa-github"></i></a>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="description">Connect everything with MQTT</div>
+                        <div class="button">
+                            <button class="extension-install"><i class="fas fa-download"></i> Install</button>
+                            <button class="extension-uninstall"><i class="fas fa-trash-alt"></i> Uninstall</button>
+                        </div>
+                    </div>
+                </li>
+            </ul>
+        </section>
+    </div>
+
+    <div id="project-create-dialog">
+        <section>
+            <header>
+                <div class="title">New project</div>
+                <div class="close-btn"><i class="fas fa-times"></i></div>
+            </header>
+            <section>
+                <form action="#" method="POST">
+                    <div class="control">
+                        <label for="project-name-input">Project Name</label>
+                        <input id="project-name-input" type="text" value="myProject1" placeholder="eg. Blink" required>
+                    </div>
+                    <div class="control">
+                        <label>Hardware</label>
+                        <ul id="boards-tags-list"></ul>
+                        <div id="hardware-select" class="image-select">
+                            <ul></ul>
+                            <!-- <button type="button" id="board-see-more-btn">See More</button> -->
+                        </div>
+                    </div>
+                    <div class="control box-level-select">
+                        <label>User Level</label>
+                        <div id="level-select" class="image-select">
+                            <ul></ul>
+                        </div>
+                    </div>
+                    <div class="button-group">
+                        <button type="button" id="create-project-btn">Create</button>
+                    </div>
+                </form>
+            </section>
+        </section>
+    </div>
+
+    <div id="port-select-dialog">
+        <div>
             <section>
                 <header>
-                    <div class="title">New project</div>
+                    <div class="title">Select Device Port</div>
                     <div class="close-btn"><i class="fas fa-times"></i></div>
                 </header>
                 <section>
-                    <form action="#" method="POST">
-                        <div class="control">
-                            <label for="project-name-input">Project Name</label>
-                            <input id="project-name-input" type="text" value="myProject1" placeholder="eg. Blink" required>
-                        </div>
-                        <div class="control">
-                            <label>Hardware</label>
-                            <ul id="boards-tags-list"></ul>
-                            <div id="hardware-select" class="image-select">
-                                <ul></ul>
-                                <!-- <button type="button" id="board-see-more-btn">See More</button> -->
-                            </div>
-                        </div>
-                        <div class="control box-level-select">
-                            <label>User Level</label>
-                            <div id="level-select" class="image-select">
-                                <ul></ul>
-                            </div>
-                        </div>
-                        <div class="button-group">
-                            <button type="button" id="create-project-btn">Create</button>
-                        </div>
-                    </form>
+                    <ul id="port-list">
+
+                    </ul>
+                    <div class="control-button">
+                        <button id="port-select-button">OK</button>
+                    </div>
                 </section>
             </section>
         </div>
+    </div>
 
-        <div id="port-select-dialog">
-            <div>
-                <section>
-                    <header>
-                        <div class="title">Select Device Port</div>
-                        <div class="close-btn"><i class="fas fa-times"></i></div>
-                    </header>
-                    <section>
-                        <ul id="port-list">
+    <div id="firmware-upgrade-dialog">
+        <section>
+            <header>
+                <div class="title">Firmware Upgrade</div>
+                <div class="close-btn"><i class="fas fa-times"></i></div>
+            </header>
+            <section>
+                <article class="todo">
+                    <div class="icon"><i class="far fa-meh"></i></div>
+                    <p>You haven't installed MicroPython or it's out of date.</p>
+                    <select id="firmware-version-select"></select>
+                    <p class="c5-erase-warning" style="display: none">This upgrade erases all files on the board. Back
+                        up your files first.</p>
+                    <div class="botton-group">
+                        <button id="install-firmware-button">Upgrade Firmware</button>
+                        <button id="continue-upload">Continue</button>
+                    </div>
+                    <div class="note-for-rp2">Hold BOOT button then click RESET button before next</div>
+                </article>
+                <article class="doing">
+                    <div class="icon loading"><i class="fas fa-truck-loading"></i></div>
+                    <p>Installing Firmware...</p>
+                    <div class="progress-box">
+                        <div class="back-drop"></div>
+                        <div class="caption"></div>
+                    </div>
+                    <p class="warning"><i class="fas fa-exclamation-triangle"></i> Don't close program or unplug device
+                    </p>
+                </article>
+                <article class="done">
+                    <div class="icon success"><i class="far fa-laugh-beam"></i></div>
+                    <div class="icon fail"><i class="far fa-sad-tear"></i></div>
+                    <p id="firmware-upgrade-status">Upgrade Successful</p>
+                    <div class="botton-group">
+                        <button class="upload-btn">Upload Program</button>
+                        <button class="close-btn">Close</button>
+                    </div>
+                </article>
+            </section>
+        </section>
+    </div>
 
-                        </ul>
-                        <div class="control-button">
-                            <button id="port-select-button">OK</button>
+    <div id="code-share-dialog" role="dialog" aria-modal="true" aria-labelledby="code-share-title">
+        <section>
+            <header>
+                <div class="title" id="code-share-title">Export</div>
+                <button type="button" class="close-btn" aria-label="Close Export"><i class="fas fa-times"></i></button>
+            </header>
+            <section>
+                <div class="share-layout">
+                    <div class="share-preview-pane">
+                        <div class="share-preview-heading">
+                            <strong>Project Preview</strong>
+                            <span>Preview of all blocks · Use the mouse wheel to zoom</span>
                         </div>
-                    </section>
+                        <div class="share-preview-stage">
+                            <div class="preview-block" aria-label="Project preview"></div>
+                            <div class="share-preview-controls" aria-label="Preview zoom controls">
+                                <button type="button" id="share-preview-zoom-out" title="Zoom Out"
+                                    aria-label="Zoom Out"><i class="fas fa-minus"></i></button>
+                                <button type="button" id="share-preview-zoom-actual" title="Actual Size (100%)"
+                                    aria-label="Reset to Actual Size"><span
+                                        id="share-preview-zoom-level">100%</span></button>
+                                <button type="button" id="share-preview-zoom-in" title="Zoom In" aria-label="Zoom In"><i
+                                        class="fas fa-plus"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="share-panel">
+                        <div class="share-file-option">
+                            <div><strong>Project File</strong><span>Export a .mby file, then share it with LINE, email,
+                                    Drive, or USB.</span></div>
+                            <div class="share-file-actions">
+                                <button type="button" id="share-project-file"><i class="fas fa-file-export"></i> Export
+                                    .mby</button>
+                                <button type="button" id="export-project-package"><i class="fas fa-file-archive"></i>
+                                    Export ZIP</button>
+                            </div>
+                        </div>
+                        <div class="share-code-option">
+                            <div class="share-code-title"><strong>Source Code</strong><span
+                                    id="share-code-description">Export or copy the generated Python code.</span></div>
+                            <div class="share-code-actions">
+                                <button type="button" id="export-source-code"><i class="fab fa-python"></i><span
+                                        id="export-source-code-label">Export Python (.py)</span></button>
+                                <button type="button" id="copy-source-code"><i class="fas fa-copy"></i><span
+                                        id="copy-source-code-label">Copy Python Code</span></button>
+                            </div>
+                        </div>
+                        <div class="share-screenshot-option">
+                            <div class="share-screenshot-title"><strong>Workspace Screenshot</strong><span>Export all
+                                    blocks at full resolution.</span></div>
+                            <div class="share-screenshot-actions">
+                                <button type="button" data-screenshot-format="svg"><i class="fas fa-bezier-curve"></i>
+                                    SVG</button>
+                                <button type="button" data-screenshot-format="png"><i class="far fa-file-image"></i>
+                                    PNG</button>
+                                <button type="button" data-screenshot-format="jpg"><i class="fas fa-image"></i>
+                                    JPG</button>
+                                <button type="button" data-screenshot-format="pdf"><i class="far fa-file-pdf"></i>
+                                    PDF</button>
+                            </div>
+                            <label class="share-transparency-option" for="workspace-screenshot-transparent">
+                                <input type="checkbox" id="workspace-screenshot-transparent">
+                                <span class="share-toggle-track" aria-hidden="true"></span>
+                                <span class="share-transparency-copy"><i class="fas fa-chess-board"></i> Transparent
+                                    Background <small>PNG only</small></span>
+                                <span class="share-toggle-state" aria-hidden="true"></span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </section>
+    </div>
+
+    <div id="project-history-dialog" class="dialog productivity-dialog">
+        <header>
+            <div class="title"><i class="fas fa-history"></i> Project History &amp; Recovery</div>
+            <div class="icon"><button data-tippy-content="Close" class="close-dialog"><i
+                        class="fas fa-times"></i></button></div>
+        </header>
+        <section class="productivity-content">
+            <div class="productivity-toolbar">
+                <div><strong>Recovery Points</strong><span>Up to 10 recent versions are saved automatically on this
+                        computer.</span></div>
+                <button type="button" id="save-recovery-point"><i class="fas fa-bookmark"></i> Save Point</button>
+            </div>
+            <div id="recent-projects-section" class="productivity-section">
+                <h3>Recent Projects</h3>
+                <div id="recent-projects-list" class="productivity-list"></div>
+            </div>
+            <div class="productivity-section">
+                <h3>Auto Save History</h3>
+                <div id="project-history-list" class="productivity-list"></div>
+            </div>
+        </section>
+    </div>
+
+    <div id="workspace-search-dialog" class="dialog productivity-dialog compact" role="dialog" aria-modal="true"
+        aria-labelledby="workspace-search-title">
+        <header>
+            <div class="workspace-search-heading">
+                <span class="workspace-search-heading-icon" aria-hidden="true"><i class="fas fa-search"></i></span>
+                <div>
+                    <h2 id="workspace-search-title">Find in Workspace</h2>
+                    <p>Preview the current block and jump straight to it.</p>
+                </div>
+            </div>
+            <button type="button" data-tippy-content="Close" class="close-dialog workspace-search-close"
+                aria-label="Close Find in Workspace"><i class="fas fa-times" aria-hidden="true"></i></button>
+        </header>
+        <section class="productivity-content workspace-search-content">
+            <div class="workspace-search-controls">
+                <label for="workspace-search-input">Filter blocks in your program</label>
+                <div class="workspace-search-box">
+                    <i class="fas fa-search" aria-hidden="true"></i>
+                    <input id="workspace-search-input" type="search" autocomplete="off" spellcheck="false"
+                        placeholder="Block text, function, or variable name"
+                        aria-describedby="workspace-search-summary">
+                    <button type="button" id="workspace-search-clear" aria-label="Clear search"
+                        data-tippy-content="Clear search" hidden><i class="fas fa-times"
+                            aria-hidden="true"></i></button>
+                </div>
+                <div class="workspace-search-meta">
+                    <div id="workspace-search-summary" class="productivity-summary" role="status" aria-live="polite">All
+                        blocks in the current workspace.</div>
+                    <label class="workspace-search-category-filter"
+                        for="workspace-search-category"><span>Category</span><select id="workspace-search-category">
+                            <option value="all">All categories</option>
+                        </select></label>
+                </div>
+            </div>
+            <div id="workspace-search-results" class="productivity-list search-results" aria-label="Search results">
+            </div>
+        </section>
+        <footer class="workspace-search-footer">
+            <span><kbd>&uarr;</kbd><kbd>&darr;</kbd> Navigate</span>
+            <span><kbd>Enter</kbd> Go to block</span>
+            <span><kbd>Esc</kbd> Close</span>
+        </footer>
+    </div>
+    <div class="workspace-search-backdrop" aria-hidden="true"></div>
+
+    <div id="help-dialog" class="dialog">
+        <header>
+            <div class="title">
+                <span class="help-title-icon"><i class="fas fa-question"></i></span>
+                <span>Help Center<small>microBlock IDE</small></span>
+            </div>
+            <div class="icon">
+                <button type="button" data-tippy-content="Close" class="close-dialog"><i
+                        class="fas fa-times"></i></button>
+            </div>
+        </header>
+        <section class="help-content">
+            <div class="help-hero">
+                <span class="help-hero-icon"><i class="fas fa-rocket"></i></span>
+                <div>
+                    <span class="help-eyebrow">Quick Start Guide</span>
+                    <h2>Build Your First Project</h2>
+                    <p>From an idea to a running board in four simple steps.</p>
+                </div>
+            </div>
+            <div class="help-main">
+                <section class="help-start">
+                    <div class="help-section-title">
+                        <h3>Start Here</h3>
+                        <span>Follow these steps in order</span>
+                    </div>
+                    <ol class="help-steps">
+                        <li><span>01</span>
+                            <div><strong>Choose Your Board</strong>
+                                <p>Select the board and user level from the <b>Board</b> menu.</p>
+                            </div><i class="fas fa-microchip"></i>
+                        </li>
+                        <li><span>02</span>
+                            <div><strong>Create Your Program</strong>
+                                <p>Build with blocks or switch to Code for MicroPython.</p>
+                            </div><i class="fas fa-code"></i>
+                        </li>
+                        <li><span>03</span>
+                            <div><strong>Connect the Device</strong>
+                                <p>Open Terminal, select the serial port, then connect.</p>
+                            </div><i class="fas fa-link"></i>
+                        </li>
+                        <li><span>04</span>
+                            <div><strong>Upload and Run</strong>
+                                <p>Press Upload and follow the firmware prompt if shown.</p>
+                            </div><i class="fas fa-upload"></i>
+                        </li>
+                    </ol>
+                </section>
+                <section class="help-resources">
+                    <div class="help-section-title">
+                        <h3>Tools &amp; Tips</h3>
+                        <span>Useful features at a glance</span>
+                    </div>
+                    <div class="help-grid">
+                        <article><i class="fas fa-folder-open"></i>
+                            <div>
+                                <h4>Projects</h4>
+                                <p>Save and open <code>.mby</code> files.</p>
+                            </div>
+                        </article>
+                        <article><i class="fas fa-history"></i>
+                            <div>
+                                <h4>History</h4>
+                                <p>Restore one of the last 10 auto-saved versions.</p>
+                            </div>
+                        </article>
+                        <article><i class="fas fa-search"></i>
+                            <div>
+                                <h4>Find</h4>
+                                <p>Search blocks, functions, and variables.</p>
+                            </div>
+                        </article>
+                        <article><i class="fas fa-file-archive"></i>
+                            <div>
+                                <h4>Project Package</h4>
+                                <p>Export the project, source, preview, and board info in one ZIP.</p>
+                            </div>
+                        </article>
+                        <article><i class="fas fa-terminal"></i>
+                            <div>
+                                <h4>Serial Tools</h4>
+                                <p>Add timestamps or export a log.</p>
+                            </div>
+                        </article>
+                        <article><i class="fas fa-cubes"></i>
+                            <div>
+                                <h4>Extensions</h4>
+                                <p>Add blocks for more hardware.</p>
+                            </div>
+                        </article>
+                        <article><i class="fas fa-camera"></i>
+                            <div>
+                                <h4>Screenshots</h4>
+                                <p>Use Export to save the full workspace as SVG, PNG, JPG, or PDF.</p>
+                            </div>
+                        </article>
+                    </div>
                 </section>
             </div>
-        </div>
-
-        <div id="firmware-upgrade-dialog">
-            <section>
-                <header>
-                    <div class="title">Firmware Upgrade</div>
-                    <div class="close-btn"><i class="fas fa-times"></i></div>
-                </header>
-                <section>
-                    <article class="todo">
-                        <div class="icon"><i class="far fa-meh"></i></div>
-                        <p>You haven't installed MicroPython or it's out of date.</p>
-                        <select id="firmware-version-select"></select>
-                        <p class="c5-erase-warning" style="display: none">This upgrade erases all files on the board. Back up your files first.</p>
-                        <div class="botton-group">
-                            <button id="install-firmware-button">Upgrade Firmware</button>
-                            <button id="continue-upload">Continue</button>
-                        </div>
-                        <div class="note-for-rp2">Hold BOOT button then click RESET button before next</div>
-                    </article>
-                    <article class="doing">
-                        <div class="icon loading"><i class="fas fa-truck-loading"></i></div>
-                        <p>Installing Firmware...</p>
-                        <div class="progress-box">
-                            <div class="back-drop"></div>
-                            <div class="caption"></div>
-                        </div>
-                        <p class="warning"><i class="fas fa-exclamation-triangle"></i> Don't close program or unplug device</p>
-                    </article>
-                    <article class="done">
-                        <div class="icon success"><i class="far fa-laugh-beam"></i></div>
-                        <div class="icon fail"><i class="far fa-sad-tear"></i></div>
-                        <p id="firmware-upgrade-status">Upgrade Successful</p>
-                        <div class="botton-group">
-                            <button class="upload-btn">Upload Program</button>
-                            <button class="close-btn">Close</button>
-                        </div>
-                    </article>
-                </section>
-            </section>
-        </div>
-
-        <div id="code-share-dialog" role="dialog" aria-modal="true" aria-labelledby="code-share-title">
-            <section>
-                <header>
-                    <div class="title" id="code-share-title">Export</div>
-                    <button type="button" class="close-btn" aria-label="Close Export"><i class="fas fa-times"></i></button>
-                </header>
-                <section>
-                    <div class="share-layout">
-                        <div class="share-preview-pane">
-                            <div class="share-preview-heading">
-                                <strong>Project Preview</strong>
-                                <span>Preview of all blocks · Use the mouse wheel to zoom</span>
-                            </div>
-                            <div class="share-preview-stage">
-                                <div class="preview-block" aria-label="Project preview"></div>
-                                <div class="share-preview-controls" aria-label="Preview zoom controls">
-                                    <button type="button" id="share-preview-zoom-out" title="Zoom Out" aria-label="Zoom Out"><i class="fas fa-minus"></i></button>
-                                    <button type="button" id="share-preview-zoom-actual" title="Actual Size (100%)" aria-label="Reset to Actual Size"><span id="share-preview-zoom-level">100%</span></button>
-                                    <button type="button" id="share-preview-zoom-in" title="Zoom In" aria-label="Zoom In"><i class="fas fa-plus"></i></button>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="share-panel">
-                            <div class="share-file-option">
-                                <div><strong>Project File</strong><span>Export a .mby file, then share it with LINE, email, Drive, or USB.</span></div>
-                                <div class="share-file-actions">
-                                    <button type="button" id="share-project-file"><i class="fas fa-file-export"></i> Export .mby</button>
-                                    <button type="button" id="export-project-package"><i class="fas fa-file-archive"></i> Export ZIP</button>
-                                </div>
-                            </div>
-                            <div class="share-code-option">
-                                <div class="share-code-title"><strong>Source Code</strong><span id="share-code-description">Export or copy the generated Python code.</span></div>
-                                <div class="share-code-actions">
-                                    <button type="button" id="export-source-code"><i class="fab fa-python"></i><span id="export-source-code-label">Export Python (.py)</span></button>
-                                    <button type="button" id="copy-source-code"><i class="fas fa-copy"></i><span id="copy-source-code-label">Copy Python Code</span></button>
-                                </div>
-                            </div>
-                            <div class="share-screenshot-option">
-                                <div class="share-screenshot-title"><strong>Workspace Screenshot</strong><span>Export all blocks at full resolution.</span></div>
-                                <div class="share-screenshot-actions">
-                                    <button type="button" data-screenshot-format="svg"><i class="fas fa-bezier-curve"></i> SVG</button>
-                                    <button type="button" data-screenshot-format="png"><i class="far fa-file-image"></i> PNG</button>
-                                    <button type="button" data-screenshot-format="jpg"><i class="fas fa-image"></i> JPG</button>
-                                    <button type="button" data-screenshot-format="pdf"><i class="far fa-file-pdf"></i> PDF</button>
-                                </div>
-                                <label class="share-transparency-option" for="workspace-screenshot-transparent">
-                                    <input type="checkbox" id="workspace-screenshot-transparent">
-                                    <span class="share-toggle-track" aria-hidden="true"></span>
-                                    <span class="share-transparency-copy"><i class="fas fa-chess-board"></i> Transparent Background <small>PNG only</small></span>
-                                    <span class="share-toggle-state" aria-hidden="true"></span>
-                                </label>
-                            </div>
-                        </div>
-                    </div>
-                </section>
-            </section>
-        </div>
-
-        <div id="project-history-dialog" class="dialog productivity-dialog">
-            <header>
-                <div class="title"><i class="fas fa-history"></i> Project History &amp; Recovery</div>
-                <div class="icon"><button data-tippy-content="Close" class="close-dialog"><i class="fas fa-times"></i></button></div>
-            </header>
-            <section class="productivity-content">
-                <div class="productivity-toolbar">
-                    <div><strong>Recovery Points</strong><span>Up to 10 recent versions are saved automatically on this computer.</span></div>
-                    <button type="button" id="save-recovery-point"><i class="fas fa-bookmark"></i> Save Point</button>
-                </div>
-                <div id="recent-projects-section" class="productivity-section">
-                    <h3>Recent Projects</h3>
-                    <div id="recent-projects-list" class="productivity-list"></div>
-                </div>
-                <div class="productivity-section">
-                    <h3>Auto Save History</h3>
-                    <div id="project-history-list" class="productivity-list"></div>
-                </div>
-            </section>
-        </div>
-
-        <div id="workspace-search-dialog" class="dialog productivity-dialog compact" role="dialog" aria-modal="true" aria-labelledby="workspace-search-title">
-            <header>
-                <div class="workspace-search-heading">
-                    <span class="workspace-search-heading-icon" aria-hidden="true"><i class="fas fa-search"></i></span>
-                    <div><h2 id="workspace-search-title">Find in Workspace</h2><p>Preview the current block and jump straight to it.</p></div>
-                </div>
-                <button type="button" data-tippy-content="Close" class="close-dialog workspace-search-close" aria-label="Close Find in Workspace"><i class="fas fa-times" aria-hidden="true"></i></button>
-            </header>
-            <section class="productivity-content workspace-search-content">
-                <div class="workspace-search-controls">
-                    <label for="workspace-search-input">Filter blocks in your program</label>
-                    <div class="workspace-search-box">
-                        <i class="fas fa-search" aria-hidden="true"></i>
-                        <input id="workspace-search-input" type="search" autocomplete="off" spellcheck="false" placeholder="Block text, function, or variable name" aria-describedby="workspace-search-summary">
-                        <button type="button" id="workspace-search-clear" aria-label="Clear search" data-tippy-content="Clear search" hidden><i class="fas fa-times" aria-hidden="true"></i></button>
-                    </div>
-                    <div class="workspace-search-meta">
-                        <div id="workspace-search-summary" class="productivity-summary" role="status" aria-live="polite">All blocks in the current workspace.</div>
-                        <label class="workspace-search-category-filter" for="workspace-search-category"><span>Category</span><select id="workspace-search-category"><option value="all">All categories</option></select></label>
-                    </div>
-                </div>
-                <div id="workspace-search-results" class="productivity-list search-results" aria-label="Search results"></div>
-            </section>
-            <footer class="workspace-search-footer">
-                <span><kbd>&uarr;</kbd><kbd>&darr;</kbd> Navigate</span>
-                <span><kbd>Enter</kbd> Go to block</span>
-                <span><kbd>Esc</kbd> Close</span>
+            <footer class="help-footer">
+                <div class="help-shortcuts"><i class="fas fa-keyboard"></i><span><kbd>Ctrl + S</kbd>
+                        Save</span><span><kbd>Ctrl + O</kbd> Open</span><span><kbd>Ctrl + F</kbd>
+                        Find</span><span><kbd>Ctrl + U</kbd> Upload</span><span><kbd>Ctrl + H</kbd> Help</span></div>
+                <button type="button" id="open-help-website"><span>More Help</span><i
+                        class="fas fa-arrow-right"></i></button>
             </footer>
-        </div>
-        <div class="workspace-search-backdrop" aria-hidden="true"></div>
+        </section>
+    </div>
 
-        <div id="help-dialog" class="dialog">
-            <header>
-                <div class="title">
-                    <span class="help-title-icon"><i class="fas fa-question"></i></span>
-                    <span>Help Center<small>microBlock IDE</small></span>
-                </div>
-                <div class="icon">
-                    <button type="button" data-tippy-content="Close" class="close-dialog"><i class="fas fa-times"></i></button>
-                </div>
-            </header>
-            <section class="help-content">
-                <div class="help-hero">
-                    <span class="help-hero-icon"><i class="fas fa-rocket"></i></span>
-                    <div>
-                        <span class="help-eyebrow">Quick Start Guide</span>
-                        <h2>Build Your First Project</h2>
-                        <p>From an idea to a running board in four simple steps.</p>
-                    </div>
-                </div>
-                <div class="help-main">
-                    <section class="help-start">
-                        <div class="help-section-title">
-                            <h3>Start Here</h3>
-                            <span>Follow these steps in order</span>
-                        </div>
-                        <ol class="help-steps">
-                            <li><span>01</span><div><strong>Choose Your Board</strong><p>Select the board and user level from the <b>Board</b> menu.</p></div><i class="fas fa-microchip"></i></li>
-                            <li><span>02</span><div><strong>Create Your Program</strong><p>Build with blocks or switch to Code for MicroPython.</p></div><i class="fas fa-code"></i></li>
-                            <li><span>03</span><div><strong>Connect the Device</strong><p>Open Terminal, select the serial port, then connect.</p></div><i class="fas fa-link"></i></li>
-                            <li><span>04</span><div><strong>Upload and Run</strong><p>Press Upload and follow the firmware prompt if shown.</p></div><i class="fas fa-upload"></i></li>
-                        </ol>
-                    </section>
-                    <section class="help-resources">
-                        <div class="help-section-title">
-                            <h3>Tools &amp; Tips</h3>
-                            <span>Useful features at a glance</span>
-                        </div>
-                        <div class="help-grid">
-                            <article><i class="fas fa-folder-open"></i><div><h4>Projects</h4><p>Save and open <code>.mby</code> files.</p></div></article>
-                            <article><i class="fas fa-history"></i><div><h4>History</h4><p>Restore one of the last 10 auto-saved versions.</p></div></article>
-                            <article><i class="fas fa-search"></i><div><h4>Find</h4><p>Search blocks, functions, and variables.</p></div></article>
-                            <article><i class="fas fa-file-archive"></i><div><h4>Project Package</h4><p>Export the project, source, preview, and board info in one ZIP.</p></div></article>
-                            <article><i class="fas fa-terminal"></i><div><h4>Serial Tools</h4><p>Add timestamps or export a log.</p></div></article>
-                            <article><i class="fas fa-cubes"></i><div><h4>Extensions</h4><p>Add blocks for more hardware.</p></div></article>
-                            <article><i class="fas fa-camera"></i><div><h4>Screenshots</h4><p>Use Export to save the full workspace as SVG, PNG, JPG, or PDF.</p></div></article>
-                        </div>
-                    </section>
-                </div>
-                <footer class="help-footer">
-                    <div class="help-shortcuts"><i class="fas fa-keyboard"></i><span><kbd>Ctrl + S</kbd> Save</span><span><kbd>Ctrl + O</kbd> Open</span><span><kbd>Ctrl + F</kbd> Find</span><span><kbd>Ctrl + U</kbd> Upload</span><span><kbd>Ctrl + H</kbd> Help</span></div>
-                    <button type="button" id="open-help-website"><span>More Help</span><i class="fas fa-arrow-right"></i></button>
-                </footer>
-            </section>
-        </div>
-
-        <div id="code-example-dialog" class="dialog">
-            <header>
-                <div class="title">Examples</div>
-                <div class="center">
-                    <ul class="switch-mode small" id="code-example-mode-select-switch">
-                        <li data-value="1" data-tippy-content="Switch to Block mode" class="active">Block</li>
-                        <li data-value="2" data-tippy-content="Switch to Code mode">Code</li>
-                    </ul>
-                </div>
-                <div class="icon">
-                    <button id="add-example-code-to-workspace" data-tippy-content="Add to workspace"><i class="fas fa-file-import"></i></button>
-                    <button data-tippy-content="Close" class="close-dialog"><i class="fas fa-times"></i></button>
-                </div>
-            </header>
-            <section>
-                <div class="example-list">
-                    <ul id="example-list-item">
-                        <!-- <li class="sub-header">Board Example</li>
+    <div id="code-example-dialog" class="dialog">
+        <header>
+            <div class="title">Examples</div>
+            <div class="center">
+                <ul class="switch-mode small" id="code-example-mode-select-switch">
+                    <li data-value="1" data-tippy-content="Switch to Block mode" class="active">Block</li>
+                    <li data-value="2" data-tippy-content="Switch to Code mode">Code</li>
+                </ul>
+            </div>
+            <div class="icon">
+                <button id="add-example-code-to-workspace" data-tippy-content="Add to workspace"><i
+                        class="fas fa-file-import"></i></button>
+                <button data-tippy-content="Close" class="close-dialog"><i class="fas fa-times"></i></button>
+            </div>
+        </header>
+        <section>
+            <div class="example-list">
+                <ul id="example-list-item">
+                    <!-- <li class="sub-header">Board Example</li>
                         <li><a href="#">Blink</a></li>
                         <li class="active"><a href="#">Button</a></li>
                         <li><a href="#">Mutitask</a></li>
@@ -655,21 +783,21 @@
                         <li class="sub-header">Extension Example</li>
                         <li><a href="#">Move Sql</a></li>
                         <li><a href="#">Remote Control</a></li> -->
-                    </ul>
-                </div>
-                <div class="code-view">
-                    <section class="work-box">
-                        <div id="noSelectExampleFile">
-                            <div>
-                                <i class="far fa-hand-point-left"></i>
-                                <span>Select example in left list</span>
-                            </div>
+                </ul>
+            </div>
+            <div class="code-view">
+                <section class="work-box">
+                    <div id="noSelectExampleFile">
+                        <div>
+                            <i class="far fa-hand-point-left"></i>
+                            <span>Select example in left list</span>
                         </div>
-                        <!-- <div id="blocklyArea"></div> -->
-                        <div id="blocklyDivExampleCode" style="display: none;"></div>
-                        <div id="codeEditorExampleCode" style="display: none;"></div>
-                    </section>
-                    <!-- <article>
+                    </div>
+                    <!-- <div id="blocklyArea"></div> -->
+                    <div id="blocklyDivExampleCode" style="display: none;"></div>
+                    <div id="codeEditorExampleCode" style="display: none;"></div>
+                </section>
+                <!-- <article>
                         <header>
                             <div class="title">1234</div>
                             <div class="icon">
@@ -678,132 +806,135 @@
                         </header>
                         <section>124567893214</section>
                     </article> -->
-                </div>
-            </section>
-        </div>
+            </div>
+        </section>
+    </div>
 
-        <div id="arduino-console-dialog" class="dialog">
+    <div id="arduino-console-dialog" class="dialog">
+        <header>
+            <div class="title">Loading...</div>
+            <div class="icon">
+                <button data-tippy-content="Close" class="close-dialog"><i class="fas fa-times"></i></button>
+            </div>
+        </header>
+        <section>
+            <pre></pre>
+        </section>
+    </div>
+
+    <xml xmlns="https://developers.google.com/blockly/xml" id="toolbox" style="display: none">
+        <category name="  " colour="#FFFFFF">
+            <block type="controls_if"></block>
+            <block type="logic_compare"></block>
+            <block type="controls_repeat_ext"></block>
+            <block type="math_number">
+                <field name="NUM">123</field>
+            </block>
+            <block type="math_arithmetic"></block>
+            <block type="text"></block>
+            <block type="text_print"></block>
+        </category>
+    </xml>
+
+    <section id="file-explorer-dialog">
+        <article>
             <header>
-                <div class="title">Loading...</div>
-                <div class="icon">
-                    <button data-tippy-content="Close" class="close-dialog"><i class="fas fa-times"></i></button>
+                <div class="subject">Project</div>
+                <div>
+                    <button data-tippy-content="New" id="new-file">
+                        <i class="fas fa-plus"></i>
+                    </button>
+                    <button data-tippy-content="Import" id="import-file">
+                        <i class="fas fa-file-import"></i>
+                    </button>
                 </div>
             </header>
-            <section><pre></pre></section>
-        </div>
+            <ul id="project-file-list">
+                <li class="python" data-file="main.py"><i class="fab fa-python"></i><span>main.py</span></li>
+                <li class="active" data-file="pid.py"><i class="fas fa-cube"></i><span>pid.py</span></li>
+            </ul>
+            <header>
+                <div class="subject">Extension</div>
+                <div>
+                    <button data-tippy-content="Import" id="import-extension">
+                        <i class="fas fa-file-import"></i>
+                    </button>
+                </div>
+            </header>
+            <ul id="extension-list">
+                <li class="python" data-file="main.py"><i class="fab fa-python"></i><span>main.py</span></li>
+                <li class="active" data-file="pid.py"><i class="fas fa-cube"></i><span>pid.py</span></li>
+            </ul>
+        </article>
+    </section>
 
-        <xml xmlns="https://developers.google.com/blockly/xml" id="toolbox" style="display: none">
-            <category name="  " colour="#FFFFFF">
-                <block type="controls_if"></block>
-                <block type="logic_compare"></block>
-                <block type="controls_repeat_ext"></block>
-                <block type="math_number">
-                    <field name="NUM">123</field>
-                </block>
-                <block type="math_arithmetic"></block>
-                <block type="text"></block>
-                <block type="text_print"></block>
-            </category>
-        </xml>
+    <script>
+        self.MonacoEnvironment = {
+            getWorkerUrl: () => new URL(
+                "monaco-editor/min/vs/base/worker/workerMain.js",
+                window.location.href
+            ).href
+        };
+        var require = { paths: { 'vs': 'monaco-editor/min/vs' } };
+    </script>
+    <script src="monaco-editor/min/vs/loader.js"></script>
+    <script src="monaco-editor/min/vs/editor/editor.main.nls.js"></script>
+    <script src="monaco-editor/min/vs/editor/editor.main.js"></script>
 
-        <section id="file-explorer-dialog">
-            <article>
-                <header>
-                    <div class="subject">Project</div>
-                    <div>
-                        <button data-tippy-content="New" id="new-file">
-                            <i class="fas fa-plus"></i>
-                        </button>
-                        <button data-tippy-content="Import" id="import-file">
-                            <i class="fas fa-file-import"></i>
-                        </button>
-                    </div>
-                </header>
-                <ul id="project-file-list">
-                    <li class="python" data-file="main.py"><i class="fab fa-python"></i><span>main.py</span></li>
-                    <li class="active" data-file="pid.py"><i class="fas fa-cube"></i><span>pid.py</span></li>
-                </ul>
-                <header>
-                    <div class="subject">Extension</div>
-                    <div>
-                        <button data-tippy-content="Import" id="import-extension">
-                            <i class="fas fa-file-import"></i>
-                        </button>
-                    </div>
-                </header>
-                <ul id="extension-list">
-                    <li class="python" data-file="main.py"><i class="fab fa-python"></i><span>main.py</span></li>
-                    <li class="active" data-file="pid.py"><i class="fas fa-cube"></i><span>pid.py</span></li>
-                </ul>
-            </article>
-        </section>
+    <!-- Blocks -->
+    <script src="blocks/blocks_pin.js"></script>
+    <script src="blocks/blocks_controls.js"></script>
+    <script src="blocks/blocks_operators.js"></script>
+    <script src="blocks/blocks_variables.js"></script>
+    <script src="blocks/blocks_advanced.js"></script>
+    <script src="blocks/blocks_text_code.js"></script>
+    <script src="blocks/blocks_procedures.js"></script>
+    <script src="blocks/blocks_serial.js"></script>
 
-        <script>
-            self.MonacoEnvironment = {
-                getWorkerUrl: () => new URL(
-                    "monaco-editor/min/vs/base/worker/workerMain.js",
-                    window.location.href
-                ).href
-            };
-            var require = { paths: { 'vs': 'monaco-editor/min/vs' } };
-        </script>
-        <script src="monaco-editor/min/vs/loader.js"></script>
-	    <script src="monaco-editor/min/vs/editor/editor.main.nls.js"></script>
-	    <script src="monaco-editor/min/vs/editor/editor.main.js"></script>
+    <!-- Generators -->
+    <script src="blocks/generators_pin.js"></script>
+    <script src="blocks/generators_controls.js"></script>
+    <script src="blocks/generators_avanced.js"></script>
+    <script src="blocks/generators_text_code.js"></script>
+    <script src="blocks/generators_procedures.js"></script>
+    <script src="blocks/generators_operators.js"></script>
+    <script src="blocks/generators_variables.js"></script>
+    <script src="blocks/generators_text.js"></script>
+    <script src="blocks/generators_serial.js"></script>
 
-        <!-- Blocks -->
-        <script src="blocks/blocks_pin.js"></script>
-        <script src="blocks/blocks_controls.js"></script>
-        <script src="blocks/blocks_operators.js"></script>
-        <script src="blocks/blocks_variables.js"></script>
-        <script src="blocks/blocks_advanced.js"></script>
-        <script src="blocks/blocks_text_code.js"></script>
-        <script src="blocks/blocks_procedures.js"></script>
-        <script src="blocks/blocks_serial.js"></script>
+    <!-- Python to Block converter -->
+    <script src="js/code2block.js"></script>
 
-        <!-- Generators -->
-        <script src="blocks/generators_pin.js"></script>
-        <script src="blocks/generators_controls.js"></script>
-        <script src="blocks/generators_avanced.js"></script>
-        <script src="blocks/generators_text_code.js"></script>
-        <script src="blocks/generators_procedures.js"></script>
-        <script src="blocks/generators_operators.js"></script>
-        <script src="blocks/generators_variables.js"></script>
-        <script src="blocks/generators_text.js"></script>
-        <script src="blocks/generators_serial.js"></script>
+    <script src="js/Notify.js"></script>
 
-        <!-- Python to Block converter -->
-        <script src="js/code2block.js"></script>
+    <script src="js/Base64.js"></script>
+    <script src="js/vFS.js"></script>
+    <script src="js/GitHubAPI.js"></script>
 
-        <script src="js/Notify.js"></script>
+    <script src="blocksTree.js"></script>
+    <script src="js/mode.js"></script>
+    <script src="js/firmware.js"></script>
+    <script src="js/serial.js"></script>
+    <script src="js/panel-resize.js"></script>
+    <script src="js/simulator.js"></script>
+    <script src="js/terminal.js"></script>
+    <script src="js/note.js"></script>
+    <script src="js/dialog.js"></script>
+    <script src="js/code-share.js"></script>
+    <script src="js/extension.js"></script>
+    <script src="js/code-example.js"></script>
+    <script src="js/dashboard.js"></script>
+    <script src="js/board.js"></script>
+    <script src="js/file-explorer.js"></script>
+    <script src="js/arduino.js"></script>
+    <script src="boards/index.js"></script>
 
-        <script src="js/Base64.js"></script>
-        <script src="js/vFS.js"></script>
-        <script src="js/GitHubAPI.js"></script>
+    <script src="js/install.js"></script>
 
-        <script src="blocksTree.js"></script>
-        <script src="js/mode.js"></script>
-        <script src="js/firmware.js"></script>
-        <script src="js/serial.js"></script>
-        <script src="js/panel-resize.js"></script>
-        <script src="js/simulator.js"></script>
-        <script src="js/terminal.js"></script>
-        <script src="js/note.js"></script>
-        <script src="js/dialog.js"></script>
-        <script src="js/code-share.js"></script>
-        <script src="js/extension.js"></script>
-        <script src="js/code-example.js"></script>
-        <script src="js/dashboard.js"></script>
-        <script src="js/board.js"></script>
-        <script src="js/file-explorer.js"></script>
-        <script src="js/arduino.js"></script>
-        <script src="boards/index.js"></script>
+    <script src="js/block-descriptions.js"></script>
+    <script src="js/block-tooltips.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/productivity.js"></script>
+</body>
 
-        <script src="js/install.js"></script>
-
-        <script src="js/block-descriptions.js"></script>
-        <script src="js/block-tooltips.js"></script>
-        <script src="js/app.js"></script>
-        <script src="js/productivity.js"></script>
-    </body>
 </html>
