@@ -7,6 +7,8 @@
     "start": "electron .",
     "test:extensions": "electron tests/extension-loading.cjs",
     "test:firmware": "electron tests/firmware-c5.cjs",
+    "test:serial": "electron tests/serial-connection.cjs",
+    "test:reload": "electron tests/workspace-reload.cjs",
     "install": "electron-rebuild -f -w \"wifi-control\"",
     "pack": "electron-builder --dir",
     "dist": "electron-builder",

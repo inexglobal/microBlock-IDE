@@ -290,6 +290,7 @@ const loadRequestedBoard = async (requestedId, requestedBoardId, requestedLevelN
 };
 
 $("#create-project-btn").click(async () => {
+    workspaceReady = false;
     {
         const board = boards.find(board => board.id === (boardId || "kidbright32-v1.3"));
         if (typeof board?.onDispose === "function") {
@@ -339,5 +340,6 @@ $("#create-project-btn").click(async () => {
     NotifyS("New project " + projectName);
     statusLog("New project " + projectName);
 
+    workspaceReady = true;
     saveCodeToLocal();
 });

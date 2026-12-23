@@ -1467,6 +1467,10 @@ body.is-resizing-panel .page iframe {
     font-size: 20px;
 }
 
+#firmware-upgrade-dialog .c5-erase-warning {
+    font-size: 16px;
+}
+
 #firmware-upgrade-dialog  > section > section > article > select {
     display: block;
     width: 280px;

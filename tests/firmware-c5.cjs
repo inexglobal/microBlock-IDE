@@ -69,22 +69,65 @@ async function checkFirmware() {
 
     // The custom firmware has a regular MicroPython prompt instead of "wait upload".
     window.extra_files = [];
-    let uploads = 0;
-    let banner = { version: firmware.version, date: firmware.date };
-    UploadViaREPL.prototype.start = async () => {};
-    UploadViaREPL.prototype.getFirmwareInfo = async () => banner;
-    UploadViaREPL.prototype.upload = async () => { uploads++; };
-    UploadViaREPL.prototype.end = async () => {};
-    await realDeviceUploadFlow("print(1)");
-    check(uploads === 1, "The bundled build can run a program");
-    banner = { version: "v1.28.0", date: "2026-04-01" };
+    const programs = [];
+    let banner = "v1.29.0-dirty on 2026-12-22";
+    let raw = false, ready = false, fileOpen = false, program = "";
+    const rawPrompt = "raw REPL; CTRL-B to exit\r\n>";
+    const decoder = new TextDecoder();
+    const encoder = new TextEncoder();
+    const prompt = () => "\r\nMicroPython " + banner + "; IPST-WiFi5 with ESP32-C5\r\n>>> ";
+    sleep = async () => {};
+    signals.length = 0;
+    writer.write = async bytes => {
+        // Simulate a board stuck until the first hardware reset.
+        if (!signals.length) return;
+        const command = decoder.decode(bytes);
+        if (command === "\r\x03\x03") return;
+        if (command === "\r\x02" || command === "\x02") {
+            raw = false;
+            serialLastData += prompt();
+        } else if (command === "\r\x01") {
+            raw = true;
+            ready = false;
+            serialLastData += rawPrompt;
+        } else if (command === "\x04") {
+            if (raw) {
+                ready = true;
+                serialLastData += "MPY: soft reboot\r\n" + rawPrompt;
+            } else {
+                check(!fileOpen && program, "Run main.py only after writing it");
+                programs.push(program);
+                serialLastData += prompt();
+            }
+        } else {
+            check(raw && ready && command.endsWith("\x04"), "Write commands require a fresh raw REPL");
+            let output = "";
+            if (command.startsWith('f = open("main.py"')) {
+                fileOpen = true;
+                if (command.includes('"w"')) program = "";
+            } else if (command.startsWith("p(w(") && fileOpen) {
+                const text = JSON.parse(command.slice(4, -3));
+                program += text;
+                output = encoder.encode(text).length + "\r\n";
+            } else if (command === "f.close()\x04" && fileOpen) {
+                fileOpen = false;
+            } else throw new Error("Unexpected serial command " + command);
+            serialLastData += "OK" + output + "\x04\x04>";
+        }
+    };
+    const code = "import display\n\ndisplay.text(str('Hello!'), 0, 0, 1)\ndisplay.show()\n";
+    await realDeviceUploadFlow(code);
+    check(programs.length === 1 && programs[0] === code, "Upload the display example and start it once");
+    check(signals.length === 2 && signals[0].requestToSend && !signals[1].requestToSend, "Recover from a silent board");
+    banner = "v1.28.0 on 2026-04-01";
     await realDeviceUploadFlow("print(2)").catch(() => {});
-    check(uploads === 1 && $("#firmware-upgrade-dialog article.todo").is(":visible"), "Offer the C5 upgrade for older builds");
+    check(programs.length === 1 && $("#firmware-upgrade-dialog article.todo").is(":visible"), "Offer the C5 upgrade for older builds");
     let retry;
     $("#upload-program").off("click").on("click", () => { retry = realDeviceUploadFlow("print(2)"); });
     $("#continue-upload").click();
     await retry;
-    check(uploads === 2 && !skipFirmwareUpgrade, "Continue bypasses the prompt once");
+    check(programs.length === 2 && programs[1] === "print(2)" && !skipFirmwareUpgrade, "Continue bypasses the prompt once");
+    check(signals.length === 2, "Responsive boards do not require another hardware reset");
 }
 
 app.whenReady().then(async () => {

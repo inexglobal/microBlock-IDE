@@ -2,6 +2,55 @@ let serialPort = null;
 let writer = null, reader = null;
 let serialLastData = "";
 let firmwareInput = null;
+let serialOpenPromise = null;
+let serialConnectionError = "";
+let serialEventCleanup = null;
+let serialRendererClosing = false;
+
+const isEsp32C5Board = () => boards.find(board => board.id === boardId)?.firmware?.[0]?.cpu === "ESP32-C5";
+
+function safeTerminalFit() {
+    if (!term || !fitAddon) return false;
+
+    const element = term.element;
+
+    if (!element || !element.isConnected) return false;
+
+    const rect = element.getBoundingClientRect();
+
+    if (rect.width <= 0 || rect.height <= 0) {
+        return false;
+    }
+
+    try {
+        const dimensions = fitAddon.proposeDimensions();
+
+        if (!dimensions) return false;
+
+        const cols = dimensions.cols;
+        const rows = dimensions.rows;
+
+        if (
+            !Number.isInteger(cols) ||
+            !Number.isInteger(rows) ||
+            cols <= 0 ||
+            rows <= 0
+        ) {
+            return false;
+        }
+
+        if (term.cols !== cols || term.rows !== rows) {
+            term.resize(cols, rows);
+        }
+
+        return true;
+
+    } catch (error) {
+        console.warn("[Terminal] Fit failed:", error);
+        return false;
+    }
+}
+
 
 // The terminal owns the open 115200-baud port. Lend its byte stream to
 // esptool-js without trying to open a second connection or lock a second writer.
@@ -92,8 +141,12 @@ let serialConnectWeb = async () => {
         if (dashboardIsReady) {
             dashboardWin.serialStatusUpdate("disconnect");
         }
-        term.dispose();
-        term = null;
+        if (term) {
+            term.dispose();
+            term = null;
+        }
+
+        fitAddon = null;
     }
 
     try {
@@ -140,15 +193,13 @@ let serialConnectWeb = async () => {
     // reader = serialPort.readable.getReader();
 
     term = new Terminal();
-    if (!fitAddon) fitAddon = new FitAddon.FitAddon();
+    fitAddon = new FitAddon.FitAddon();
     term.loadAddon(fitAddon);
     term.open($("#terminal > section")[0]);
     if (typeof globalThis.resetTerminalLog === "function") globalThis.resetTerminalLog();
-    try {
-        fitAddon.fit();
-    } catch (e) {
-
-    }
+    requestAnimationFrame(() => {
+        safeTerminalFit();
+    });
 
     serialPort.readable.pipeTo(new WritableStream({
         write(chunk) {
@@ -187,19 +238,20 @@ let serialConnectWeb = async () => {
     return true;
 }
 
-let showPortSelect = () => {
-    return (new Promise(async (resolve, reject) => {
+let showPortSelect = async () => {
+    const ports = await serialAPI.list();
+    return new Promise((resolve, reject) => {
         $("#port-list").html("");
-        for (let port of (await serialAPI.list())) {
+        for (let port of ports) {
             $("#port-list").append(`<li data-port="${port.path}"><i class="fab fa-usb"></i> ${port.path} - ${port.manufacturer}</li>`);
         }
 
         $("#port-list > li").click(function () {
-            $("#github-repository-list > li").removeClass("active");
+            $("#port-list > li").removeClass("active");
             $(this).addClass("active");
         });
 
-        $("#port-select-button").click(function () {
+        $("#port-select-button").off("click.serial").on("click.serial", function () {
             let select_port = $("#port-list > li.active").attr("data-port");
             if (select_port) {
                 resolve(select_port);
@@ -209,83 +261,123 @@ let showPortSelect = () => {
             $("#port-select-dialog").hide();
         });
 
-        $("#port-select-dialog .close-btn").click(() => {
+        $("#port-select-dialog .close-btn").off("click.serial").on("click.serial", () => {
             reject("cancle");
             $("#port-select-dialog").hide();
         });
 
         $("#port-select-dialog").show();
-    }));
+    });
 }
 
-let serialConnectElectron = async (portName = "", autoConnect = false, uploadMode = false) => {
+// A toolbar action can arrive while the auto-connect timer is opening the port.
+// Share that attempt and only publish a port once Windows has accepted it.
+function serialConnectElectron(portName = "", autoConnect = false) {
+    if (serialOpenPromise) return serialOpenPromise;
+    if (serialPort) return Promise.resolve(true);
+    serialOpenPromise = openElectronSerialPort(portName, autoConnect)
+        .finally(() => { serialOpenPromise = null; });
+    return serialOpenPromise;
+}
+
+async function openElectronSerialPort(portName, autoConnect) {
     updateConnectionStatus("connecting", "CONNECTING");
     if (!portName) {
         try {
             portName = await showPortSelect();
         } catch (e) {
             updateConnectionStatus("disconnected", "DISCONNECT");
-            NotifyE("You haven't selected port.");
-            console.log(e);
+            serialConnectionError = "No serial port selected";
+            if (!uploadProgramIsRunning) NotifyE(serialConnectionError);
             return false;
         }
     }
 
+    let port;
     try {
-        await (new Promise((resolve, reject) => {
-            serialPort = new serialAPI(portName, { baudRate: 115200 }, err => {
+        await new Promise((resolve, reject) => {
+            port = new serialAPI(portName, { baudRate: 115200 }, err => {
                 if (err) reject(err);
                 else resolve();
             });
-        }));
+        });
     } catch (e) {
         updateConnectionStatus("disconnected", "DISCONNECT");
-        if (!autoConnect) NotifyE("Can't open serial port, some program has used this port ?");
-        console.log(e);
-        serialPort = null;
-
+        const message = /access denied|busy|permission denied/i.test(e.message || e)
+            ? `${portName} is busy or access was denied. Close other serial monitors and retry.`
+            : `Cannot open ${portName}. ${e.message || e}`;
+        if (!autoConnect && !uploadProgramIsRunning) NotifyE(message);
+        if (message !== serialConnectionError) {
+            console.warn(message);
+            statusLog(message);
+        }
+        serialConnectionError = message;
         return false;
     }
 
+    serialPort = port;
+    serialConnectionError = "";
+    serialLastData = "";
+    RawREPLMode = false;
     NotifyS("Serial port connected");
     statusLog("Serial port connected");
     updateConnectionStatus("connected", `CONNECTED (${portName})`);
-    if (sharedObj.dashboardWin) {
-        sharedObj.dashboardWin.webContents.send("serial-status", "connected");
+    const win = sharedObj.dashboardWin;
+
+    if (win && !win.isDestroyed() &&
+        !win.webContents.isDestroyed()) {
+        win.webContents.send("serial-status", "connected");
     }
 
-    // Fixed ESP32 go to Bootloader Mode after press Reset Button
-    serialPort.set({
-        dtr: true,
-        rts: true
-    });
+    // Leave BOOT and EN released on the IPST-WiFi 5 USB-to-UART bridge.
+    const asserted = !isEsp32C5Board();
+    port.set({ dtr: asserted, rts: asserted });
+    const onSerialClose = () => {
+        if (serialRendererClosing || serialPort !== port) return;
 
-    serialPort.on("close", () => {
+        if (serialEventCleanup) {
+            serialEventCleanup();
+            serialEventCleanup = null;
+        }
+
+        serialPort = null;
+        firmwareInput = null;
+
         NotifyW("Serial port disconnect");
         updateConnectionStatus("disconnected", "DISCONNECT");
         updateFirmwareStatus(null);
+
         $("#disconnect-device").hide();
         $("#connect-device").show();
-        if (sharedObj.dashboardWin) {
-            sharedObj.dashboardWin.webContents.send("serial-status", "disconnect");
+
+        const win = sharedObj.dashboardWin;
+
+        if (win && !win.isDestroyed() &&
+            !win.webContents.isDestroyed()) {
+            win.webContents.send("serial-status", "disconnect");
         }
-        serialPort = null;
-        term.dispose();
-        term = null;
-    });
+
+        if (term) {
+            term.dispose();
+            term = null;
+        }
+
+        fitAddon = null;
+    };
+
+    port.on("close", onSerialClose);
 
     term = new Terminal();
-    if (!fitAddon) fitAddon = new FitAddon.FitAddon();
+    fitAddon = new FitAddon.FitAddon();
     term.loadAddon(fitAddon);
     term.open($("#terminal > section")[0]);
     if (typeof globalThis.resetTerminalLog === "function") globalThis.resetTerminalLog();
-    try {
-        fitAddon.fit();
-    } catch (e) {
+    requestAnimationFrame(() => {
+        safeTerminalFit();
+    });
 
-    }
-
-    serialPort.on("data", (chunk) => {
+    const onSerialData = (chunk) => {
+        if (serialRendererClosing || serialPort !== port) return;
         if (firmwareInput) return firmwareInput.enqueue(new Uint8Array(chunk));
         if (!firmwareUpdateMode) {
             if (typeof globalThis.appendTerminalOutput === "function") {
@@ -297,13 +389,23 @@ let serialConnectElectron = async (portName = "", autoConnect = false, uploadMod
             if (serialLastData.length > 300) {
                 serialLastData = serialLastData.substring(serialLastData.length - 300, serialLastData.length);
             }
-            if (sharedObj.dashboardWin) {
-                sharedObj.dashboardWin.webContents.send("serial-data-in", chunk);
+            const win = sharedObj.dashboardWin;
+
+            if (win && !win.isDestroyed() &&
+                !win.webContents.isDestroyed()) {
+                win.webContents.send("serial-data-in", chunk);
             }
         } else {
             inputBuffer = inputBuffer.concat(Array.from(chunk));
         }
-    });
+    };
+
+    port.on("data", onSerialData);
+
+    serialEventCleanup = () => {
+        port.removeListener("close", onSerialClose);
+        port.removeListener("data", onSerialData);
+    };
 
     term.onData((data) => {
         writeSerial(data);
@@ -315,6 +417,31 @@ let serialConnectElectron = async (portName = "", autoConnect = false, uploadMod
     skipFirmwareUpgrade = false;
 
     return true;
+}
+
+// The native SerialPort lives in the main process and can outlive a page reload.
+if (isElectron) {
+    window.addEventListener("beforeunload", () => {
+        serialRendererClosing = true;
+
+        const port = serialPort;
+
+        if (serialEventCleanup) {
+            serialEventCleanup();
+            serialEventCleanup = null;
+        }
+
+        serialPort = null;
+        firmwareInput = null;
+
+        if (port && port.isOpen) {
+            try {
+                port.close();
+            } catch (error) {
+                console.warn("[Serial] Cleanup failed:", error);
+            }
+        }
+    });
 }
 
 let serialConnect = () => {
@@ -514,9 +641,42 @@ class UploadOnBoot {
 class UploadViaREPL {
     constructor() {
         RawREPLMode = false;
+        this.isC5 = isEsp32C5Board();
+        this.rawPrompt = /raw REPL; CTRL-B to exit\r?\n>\s*$/;
     }
 
-    async start() {
+    async waitForPrompt(pattern, attempts) {
+        for (let i = 0; i < attempts; i++) {
+            if (!serialPort) throw new Error("Serial port disconnected");
+            if (pattern.test(serialLastData)) return true;
+            await sleep(50);
+        }
+        return false;
+    }
+
+    async enterC5RawREPL() {
+        for (let attempt = 0; attempt < 3; attempt++) {
+            if (attempt === 1) {
+                // Pulse EN with BOOT released once if a running program or the
+                // ROM downloader ignores the first interrupt.
+                const bridge = firmwareSerialPort();
+                await bridge.setSignals({ dataTerminalReady: false, requestToSend: true });
+                await sleep(100);
+                await bridge.setSignals({ dataTerminalReady: false, requestToSend: false });
+                await sleep(500);
+            }
+            await writeSerial("\r\x03\x03"); // Interrupt main.py
+            await sleep(80);
+            serialLastData = "";
+            await writeSerial("\r\x02"); // Request the MicroPython version banner
+            await sleep(80);
+            await writeSerial("\r\x01"); // Enter raw REPL
+            if (await this.waitForPrompt(this.rawPrompt, 20)) return;
+        }
+        throw new Error(`MicroPython did not respond on ${serialPort?.path || "the serial port"}. Check the board and USB connection.`);
+    }
+
+    async interruptProgram() {
         if (!serialLastData.endsWith(">>>") && serialLastData.endsWith(">")) { // Raw REPL mode ?
             serialLastData = "";
             RawREPLMode = true;
@@ -537,7 +697,14 @@ class UploadViaREPL {
         if (!await this.sendByteLoopWaitNextCommand(3, 100, 100)) { // Ctrl + C
             throw "Exit main program error";
         }
+    }
 
+    async start() {
+        if (this.isC5) {
+            await this.enterC5RawREPL();
+        } else {
+            await this.interruptProgram();
+        }
         let checkVersion = /MicroPython\s+([^\s]+)\s+on\s+([0-9\-]+);\s?(.+)\s+with\s+([^\s]+)$/m.exec(serialLastData);
         if (checkVersion) {
             this.firmwareInfo = {
@@ -548,8 +715,16 @@ class UploadViaREPL {
             };
         }
 
+        if (this.isC5) {
+            // Soft reset inside raw REPL to avoid running the previous main.py.
+            serialLastData = "";
+            await writeSerialByte(4);
+            if (!await this.waitForPrompt(this.rawPrompt, 100)) {
+                throw new Error("MicroPython did not return to raw REPL after reset");
+            }
+        }
         RawREPLMode = true;
-        if (!await this.sendByteLoopWaitNextCommand(1, 50, 100)) { // Ctrl + A, Enter to Raw REPL
+        if (!this.isC5 && !await this.sendByteLoopWaitNextCommand(1, 50, 100)) { // Ctrl + A, Enter to Raw REPL
             throw "Enter to Raw REPL fail";
         }
     }
@@ -627,12 +802,16 @@ class UploadViaREPL {
     }
 
     async end() {
+        serialLastData = "";
         await writeSerialByte(2); // Ctrl + B, Exit from Raw REPL
 
         RawREPLMode = false;
 
         let board = boards.find(board => board.id === boardId);
-        if (board?.chip.indexOf("RP2") >= 0) {
+        if (this.isC5 && !await this.waitForPrompt(/>>>\s*$/, 40)) {
+            throw new Error("MicroPython did not exit raw REPL");
+        }
+        if (this.isC5 || board?.chip.indexOf("RP2") >= 0) {
             await writeSerialByte(4); // Soft reset
             await sleep(300);
         } else {
@@ -668,7 +847,7 @@ class UploadViaREPL {
     }
 
     writeSerialNewLine(text) {
-        writeSerial(text + ((!RawREPLMode) ? "\r\n" : "\x04"));
+        return writeSerial(text + ((!RawREPLMode) ? "\r\n" : "\x04"));
     }
 };
 let getMSCDrivesWindows = async () => {
@@ -757,7 +936,7 @@ class UploadViaMSC {
             await this.sendByteLoopWaitNextCommand(2, 100, 5); // Ctrl + B, Exit Raw REPL
         }
         RawREPLMode = false;
-11
+        11
 
         serialLastData = "";
         if (!await this.sendByteLoopWaitNextCommand(3, 100, 100)) { // Ctrl + C
@@ -920,8 +1099,7 @@ const xmlToCode = xml_text => {
 let realDeviceUploadFlow = async (code) => {
     if (!serialPort) {
         if (!await serialConnect()) {
-            $("#upload-program").removeClass("loading");
-            return;
+            throw new Error(serialConnectionError || "Serial connection cancelled");
         }
         await sleep(300);
     }
@@ -1003,7 +1181,7 @@ let realDeviceUploadFlow = async (code) => {
             try {
                 await method.start();
             } catch (e) {
-                if (typeof globalThis.firmwareUpgradeFlow === "function") {
+                if (!isEsp32C5Board() && typeof globalThis.firmwareUpgradeFlow === "function") {
                     globalThis.firmwareUpgradeFlow();
                 }
                 throw e;
@@ -1149,7 +1327,7 @@ $("#upload-program").click(async function () {
         }
     } catch (e) {
         $("#upload-log-dialog .title").text("Upload Fail");
-        NotifyE("Upload Fail !");
+        NotifyE(!isArduinoPlatform && e instanceof Error ? e.message : "Upload Fail !");
         statusLog(`Upload fail because ${e}`);
         console.warn(e);
 
@@ -1164,31 +1342,24 @@ $("#upload-program").click(async function () {
 });
 
 
+function writeElectronSerial(bytes) {
+    return new Promise((resolve, reject) => {
+        if (!serialPort || serialPort.isOpen === false) {
+            reject(new Error("Serial port disconnected"));
+            return;
+        }
+        serialPort.write(bytes, error => error ? reject(error) : resolve());
+    });
+}
+
 async function writeSerial(text) {
-    if (!isElectron) {
-        data = new TextEncoder("utf-8").encode(text);
-        buff = new ArrayBuffer(data.length);
-        view = new Uint8Array(buff);
-        view.set(data);
-        await writer.write(buff);
-    } else {
-        let buff = Buffer.from(text, 'binary');
-        await new Promise(resolve => {
-            serialPort.write(buff, () => {
-                resolve();
-            });
-        });
-    }
+    if (isElectron) return writeElectronSerial(Buffer.from(text, "binary"));
+    return writer.write(new TextEncoder().encode(text));
 }
 
 async function writeSerialByte(data) {
-    if (!isElectron) {
-        let buff = new Uint8Array([data]);
-        await writer.write(buff);
-    } else {
-        let b = Buffer.from([data]);
-        await (new Promise(resolve => serialPort.write(Buffer.from(b), resolve)));
-    }
+    if (isElectron) return writeElectronSerial(Buffer.from([data]));
+    return writer.write(new Uint8Array([data]));
 }
 
 async function writeSerialBytes(data) {
@@ -1200,8 +1371,7 @@ async function writeSerialBytes(data) {
         while (writeSize < b.length) {
             const len = Math.min(1024, b.length - writeSize);
             const block = b.slice(writeSize, writeSize + len);
-            await new Promise(resolve => serialPort.write(block, resolve));
-            console.log(block);
+            await writeElectronSerial(block);
             writeSize += len;
         }
     }
@@ -1256,6 +1426,9 @@ let findIncludeModuleNameInCode = (code) => {
 $("#connect-device").click(async () => {
     if (!serialPort) {
         if (await serialConnect()) {
+            // The C5 uploader owns the interrupt sequence. A second Ctrl-C
+            // loop here would interrupt a simultaneous raw REPL transfer.
+            if (isEsp32C5Board()) return;
             let okFlag;
             okFlag = false;
             for (let i = 0; i < 100; i++) {

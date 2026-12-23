@@ -44,6 +44,7 @@ addBoard({
         "blocks/blocks_pin.js",
         "../kidbright32/blocks/blocks_buzzer.js",
         "blocks/blocks_sled.js",
+        "blocks/blocks_rgb_strip.js",
         "blocks/blocks_advanced.js",
 
         "blocks/generators_display.js",
@@ -51,6 +52,7 @@ addBoard({
         "../kidbright32/blocks/generators_pin.js",
         "../kidbright32/blocks/generators_buzzer.js",
         "blocks/generators_sled.js",
+        "blocks/generators_rgb_strip.js",
         "../kidbright32/blocks/generators_avanced.js",
     ],
     modules: [ ],
@@ -332,6 +334,16 @@ addBoard({
                                 </block>
                             `
                         },
+                        { xml: '<label text="RGB Strip"></label>' },
+                        "rgb_strip_setup",
+                        "rgb_strip_set_color1",
+                        "rgb_strip_set_color2",
+                        "rgb_strip_fill_color1",
+                        "rgb_strip_fill_color2",
+                        "rgb_strip_show",
+                        "rgb_strip_clear",
+                        "rgb_strip_rainbow",
+                        "rgb_strip_set_brightness",
                         {
                             xml: '<label text="External Output"></label>',
                         },

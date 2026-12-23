@@ -120,20 +120,15 @@ $("#mode-select-switch > li").off("click").on("click", async function () {
         $("#code-editor").css("display", "flex");
 
         const { isArduinoPlatform } = boards.find(board => board.id === boardId);
-        let code = "";
-
-        if (!isArduinoPlatform) { // MicroPython
-            code = Blockly.Python.workspaceToCode(blocklyWorkspace);
-        } else { // C++
-            code = Blockly.JavaScript.workspaceToCode(blocklyWorkspace);
-        }
-
         const mainEditor = ensureMainEditor(isArduinoPlatform);
         if (mainEditor) {
-            requestAnimationFrame(() => {
-                mainEditor.setValue(code);
-                mainEditor.layout();
-            });
+            // A saved source file is populated by updateWorkspace. Only generate
+            // a preview when the active file actually contains blocks.
+            if (file_name_select.endsWith(".xml")) {
+                const generator = isArduinoPlatform ? Blockly.JavaScript : Blockly.Python;
+                mainEditor.setValue(generator.workspaceToCode(blocklyWorkspace));
+            }
+            requestAnimationFrame(() => mainEditor.layout());
         }
 
         useMode = "code";

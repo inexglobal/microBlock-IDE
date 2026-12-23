@@ -2,7 +2,7 @@ Blockly.Python.forBlock['sled_setup'] = function(block) {
   Blockly.Python.definitions_['from_machine_import_pin'] = 'from machine import Pin';
   Blockly.Python.definitions_['from_sled_import_neopixel'] = 'from neopixel import NeoPixel';
 
-  var code = `np = NeoPixel(Pin(12, Pin.OUT), 3); np.bright = 50\n`;
+  var code = `np = NeoPixel(Pin(25, Pin.OUT), 3); np.bright = 50\n`;
   return code;
 };
 

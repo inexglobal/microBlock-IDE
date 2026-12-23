@@ -539,18 +539,19 @@ if (isElectron) {
 }
 
 file_name_select = "main.xml";
+// Blockly emits viewport and toolbox events while board scripts are still loading.
+// The empty editor must not replace the saved project, even on a second reload.
+let workspaceReady = false;
 
 const updateWorkspace = () => {
+    workspaceReady = false;
     if (file_name_select.endsWith(".xml")) { // Update block
         const code = fs.read(`/${file_name_select}`);
+        const xml = code && Blockly.utils.xml.textToDom(code);
         blocklyWorkspace.clear();
         $("#mode-select-switch > li[data-value='1']").click();
-        if (code) {
-            try {
-                Blockly.Xml.domToWorkspace(Blockly.utils.xml.textToDom(code), blocklyWorkspace);
-            } catch (e) {
-                console.log(e);
-            }
+        if (xml) {
+            Blockly.Xml.domToWorkspace(xml, blocklyWorkspace);
             blocklyWorkspace.scrollCenter();
         }
     }
@@ -558,14 +559,9 @@ const updateWorkspace = () => {
     if (file_name_select.endsWith(".py")) {  // Update code
         const code = fs.read(`/${file_name_select}`);
         $("#mode-select-switch > li[data-value='2']").click();
-        $(async () => {
-            while(!editor) {
-                await sleep(100);
-            }
-            editor.updateOptions({ readOnly: false });
-        });
         editor.setValue(code || "");
     }
+    workspaceReady = true;
 }
 
 let previousExtensionRegistrations = [];
@@ -606,6 +602,7 @@ const updataWorkspaceAndCategoryFromvFS = disable_load_fs => queueBlockRegistrat
 });
 
 let hotUpdate = async () => {
+    workspaceReady = false;
     if (!vFSTree) {
         vFSTree = { };
     }
@@ -623,11 +620,9 @@ let hotUpdate = async () => {
     if (file_list.indexOf("main.py") >= 0) {
         useMode = "code";
         file_name_select = "main.py";
-    } else if (file_list.indexOf("main.xml") >= 0) {
-        useMode = "block";
-        file_name_select = "main.xml";
     } else {
         useMode = "block";
+        file_name_select = "main.xml";
     }
 
     if ((!boardId) || (!levelName)) {
@@ -635,19 +630,10 @@ let hotUpdate = async () => {
         levelName = boards[0].level[0].name;
     }
 
-    await loadBoard();
-    if (useMode === "block") {
-        updateWorkspace();
-    } else if (useMode === "code") {
-        $("#mode-select-switch > li[data-value='2']").click();
-        $(async () => {
-            while(!editor) {
-                await sleep(100);
-            }
-            updateWorkspace();
-            editor.updateOptions({ readOnly: false });
-        });
-    }
+    const loading = loadBoard();
+    const requestedBoard = boardLoadId;
+    await loading;
+    if (requestedBoard === boardLoadId) updateWorkspace();
 }
 
 
@@ -719,10 +705,14 @@ if (!loadCodeAlready) {
 }
 
 if (callHotUpdate) {
-    hotUpdate();
+    hotUpdate().catch(error => {
+        console.error("Could not restore the saved project", error);
+        NotifyE("Could not restore the project. The saved copy is unchanged. Check Project History.");
+    });
 }
 
 let saveCodeToLocal = () => {
+    if (!workspaceReady) return false;
     const file_write_path = `/${file_name_select}`;
     if (file_write_path.endsWith(".xml")) {
         // fs.remove("/main.py");
@@ -730,7 +720,8 @@ let saveCodeToLocal = () => {
             var xmlText = Blockly.Xml.domToPrettyText(Blockly.Xml.workspaceToDom(blocklyWorkspace));
             fs.write(file_write_path, xmlText);
         } catch (e) {
-            console.log(e);
+            console.error("Could not save the workspace", e);
+            return false;
         }
     } else if (file_write_path.endsWith(".py")) {
         // fs.remove("/main.xml");
@@ -745,9 +736,12 @@ let saveCodeToLocal = () => {
     if (typeof globalThis.queueProjectHistorySnapshot === "function") {
         globalThis.queueProjectHistorySnapshot("Auto Save");
     }
+    return true;
 };
 
-blocklyWorkspace.addChangeListener(saveCodeToLocal);
+blocklyWorkspace.addChangeListener(event => {
+    if (!event.isUiEvent && event.type !== Blockly.Events.FINISHED_LOADING) saveCodeToLocal();
+});
 /* -------------- */
 
 /*
@@ -764,7 +758,10 @@ $("#new-project").click(async () => {
 */
 
 $("#save-project").click(async () => {
-    saveCodeToLocal();
+    if (!saveCodeToLocal()) {
+        NotifyW("The workspace is not ready to save.");
+        return;
+    }
 
     if (!isElectron) {
         let data = JSON.stringify(vFSTree);
@@ -954,20 +951,27 @@ let autoConnectFlag = true;
 let timerAutoConnect = null;
 
 let autoConnectCheck = async () => {
-    if (autoConnectFlag && boardId && isElectron && !serialPort && deviceMode === MODE_REAL_DEVICE) {
-        let board = boards.find(board => board.id === boardId);
-        let usbInfo = board.usb[0];
-        let portList = await serialAPI.list();
-        if (portList) {
-            let port = portList.find(info => info.productId === usbInfo.productId && info.vendorId === usbInfo.vendorId);
-            if (port) {
-                // console.log(port);
-                serialConnectElectron(port.path, true);
-            }
-        }
+    const canConnect = () => autoConnectFlag && isElectron && !serialPort && !serialOpenPromise &&
+        deviceMode === MODE_REAL_DEVICE;
+    let retryDelay = 500;
+    try {
+        if (!boardId || !canConnect()) return;
+        const board = boards.find(board => board.id === boardId);
+        const usb = board?.usb?.[0];
+        if (!usb) return;
+
+        const ports = await serialAPI.list();
+        // The user could select another board or connect while list() is pending.
+        if (board.id !== boardId || !canConnect()) return;
+        const port = ports.find(info => info.productId === usb.productId && info.vendorId === usb.vendorId);
+        if (port && !await serialConnectElectron(port.path, true)) retryDelay = 5000;
+    } catch (error) {
+        console.warn("Serial auto-connect failed", error);
+        retryDelay = 5000;
+    } finally {
+        if (timerAutoConnect) clearTimeout(timerAutoConnect);
+        timerAutoConnect = setTimeout(autoConnectCheck, autoConnectFlag ? retryDelay : 5000);
     }
-    if (timerAutoConnect) clearTimeout(timerAutoConnect);
-    timerAutoConnect = setTimeout(autoConnectCheck, autoConnectFlag ? 500 : 5000);
 };
 if (isElectron) {
     autoConnectCheck();

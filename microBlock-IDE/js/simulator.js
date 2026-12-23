@@ -61,21 +61,36 @@ let switchModeTo = (mode, firstTime) => {
         $("#switch-to-sim-mode").css("display", "none");
     }
 
+    
+    deviceMode = mode;
     updatePanelResizeHandles();
     Blockly.triggleResize();
     if (editor) editor.layout();
     if (fitAddon) {
-        setTimeout(() => {
-            try {
-                fitAddon.fit();
-                fitAddon.fit();
-            } catch (e) {
-                console.warn(e);
-            }
-        }, 10);
-    }
+    requestAnimationFrame(() => {
+        try {
+            const dimensions = fitAddon.proposeDimensions();
 
-    deviceMode = mode;
+            if (!dimensions) return;
+
+            const { cols, rows } = dimensions;
+
+            if (
+                !Number.isInteger(cols) ||
+                !Number.isInteger(rows) ||
+                cols <= 0 ||
+                rows <= 0
+            ) {
+                return;
+            }
+
+            fitAddon.fit();
+
+        } catch (e) {
+            console.warn("[Terminal] Resize failed:", e);
+        }
+    });
+}
 
     let deviceModeName = "None";
     if (deviceMode === MODE_REAL_DEVICE) {

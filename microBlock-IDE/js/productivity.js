@@ -29,6 +29,7 @@ const writeProjectHistory = history => {
 };
 
 const saveRecoverySnapshot = (reason = "Auto Save") => {
+    if (!workspaceReady) return false;
     try {
         const data = JSON.stringify(vFSTree || {});
         if (!data || data === "{}") return false;
@@ -582,8 +583,7 @@ const previousSessionWasInterrupted = localStorage.getItem(projectSessionOpenKey
 localStorage.setItem(projectSessionOpenKey, "1");
 window.addEventListener("beforeunload", () => {
     try {
-        saveCodeToLocal();
-        saveRecoverySnapshot("Session Close");
+        if (saveCodeToLocal()) saveRecoverySnapshot("Session Close");
         localStorage.setItem(projectSessionOpenKey, "0");
     } catch (error) {
         console.warn("Could not finish the recovery snapshot", error);
