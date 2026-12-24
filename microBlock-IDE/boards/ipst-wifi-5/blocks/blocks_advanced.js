@@ -21,22 +21,19 @@ Blockly.defineBlocksWithJsonArray([
       "type": "field_dropdown",
       "name": "pin",
       "options": [
+        
         [
-          "26",
-          "26"
+          "GPIO8",
+          "8"
         ],
         [
-          "5",
-          "5"
+          "GPIO9",
+          "9"
         ],
         [
-          "19",
-          "19"
+          "GPIO10",
+          "10"
         ],
-        [
-          "23",
-          "23"
-        ]
       ]
     },
     {
@@ -69,21 +66,17 @@ Blockly.defineBlocksWithJsonArray([
       "name": "pin",
       "options": [
         [
-          "26",
-          "26"
+          "GPIO8",
+          "8"
         ],
         [
-          "5",
-          "5"
+          "GPIO9",
+          "9"
         ],
         [
-          "19",
-          "19"
+          "GPIO10",
+          "10"
         ],
-        [
-          "23",
-          "23"
-        ]
       ]
     }
   ],

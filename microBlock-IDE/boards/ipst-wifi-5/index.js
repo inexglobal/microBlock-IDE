@@ -12,21 +12,17 @@ addBoard({
     uploadMode: "REPL",
     pins_define: {
         digital: [
-            5,
-            19,
-            23
-        ],
-        digital_input_only: [
-            32,
-            33,
-            34,
-            35
+            8,
+            9,
+            10
         ],
         analog: [
-            32,
-            33,
-            34,
-            35
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
         ],
     },
     script: [ 
@@ -44,7 +40,7 @@ addBoard({
         "blocks/blocks_pin.js",
         "../kidbright32/blocks/blocks_buzzer.js",
         "blocks/blocks_sled.js",
-        "blocks/blocks_rgb_strip.js",
+        "blocks/blocks_rgb.js",
         "blocks/blocks_advanced.js",
 
         "blocks/generators_display.js",
@@ -52,7 +48,7 @@ addBoard({
         "../kidbright32/blocks/generators_pin.js",
         "../kidbright32/blocks/generators_buzzer.js",
         "blocks/generators_sled.js",
-        "blocks/generators_rgb_strip.js",
+        "blocks/generators_rgb.js",
         "../kidbright32/blocks/generators_avanced.js",
     ],
     modules: [ ],
@@ -334,16 +330,14 @@ addBoard({
                                 </block>
                             `
                         },
-                        { xml: '<label text="RGB Strip"></label>' },
-                        "rgb_strip_setup",
-                        "rgb_strip_set_color1",
-                        "rgb_strip_set_color2",
-                        "rgb_strip_fill_color1",
-                        "rgb_strip_fill_color2",
-                        "rgb_strip_show",
-                        "rgb_strip_clear",
-                        "rgb_strip_rainbow",
-                        "rgb_strip_set_brightness",
+                        { xml: '<label text="RGB (IO27)"></label>' },
+                        "rgb_setup",
+                        "rgb_set_color1",
+                        "rgb_set_color2",
+                        "rgb_show",
+                        "rgb_clear",
+                        "rgb_rainbow",
+                        "rgb_set_brightness",
                         {
                             xml: '<label text="External Output"></label>',
                         },
