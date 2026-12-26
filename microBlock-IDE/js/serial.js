@@ -608,43 +608,39 @@ if (isElectron) {
         });
     }
 
-    class UploadOnBoot {
+    // Keep a failed firmware check distinct from a busy, unplugged or broken port.
+    class MicroPythonNotDetected extends Error {
         constructor() {
-
+            super("MicroPython did not respond on " + (serialPort?.path || "the serial port") +
+                ". Check the board and USB connection.");
         }
+    }
 
+    function readMicroPythonBanner() {
+        const match = /\bMicroPython\s+(\S+)\s+on\s+([0-9-]+);\s?(.+)\s+with\s+(.+)$/m.exec(serialLastData);
+        if (!match) return null;
+        const [, version, date, board, cpu] = match;
+        return { version, date, board, cpu };
+    }
+
+    class UploadOnBoot {
         async start() {
             serialLastData = "";
             await boardReset();
-            if (!await this.checkEndWith("wait upload\r\n", 50, 50)) {
-                throw "wait upload keyword timeout, only can use old method ?";
-            }
+            if (!await this.checkEndWith("wait upload\r\n", 50, 50)) return false;
 
             serialLastData = "";
             await writeSerialBytes([0x1F, 0xF1, 0xFF]); // Sync bytes
-            if (!await this.checkEndWith("upload mode\r\n", 100, 30)) {
-                throw "Send sync bytes fail";
-            }
+            return this.checkEndWith("upload mode\r\n", 100, 30);
         }
 
         async getFirmwareInfo() {
             serialLastData = "";
             await this.sendCmd(0x01);
-            if (!await this.checkEndWith("\r\n", 50, 30)) {
-                throw "Device not respond";
-            }
-
-            let checkVersion = /MicroPython\s+([^\s]+)\s+on\s+([0-9\-]+);\s?(.+)\s+with\s+([^\s]+)$/m.exec(serialLastData);
-            if (!checkVersion) {
-                throw "Check version fail";
-            }
-
-            return {
-                version: checkVersion[1],
-                date: checkVersion[2],
-                board: checkVersion[3],
-                cpu: checkVersion[4]
-            };
+            if (!await this.checkEndWith("\r\n", 50, 30)) throw new MicroPythonNotDetected();
+            const info = readMicroPythonBanner();
+            if (!info) throw new MicroPythonNotDetected();
+            return info;
         }
 
         async upload(fileName, content) {
@@ -753,7 +749,7 @@ if (isElectron) {
                 await writeSerial("\r\x01"); // Enter raw REPL
                 if (await this.waitForPrompt(this.rawPrompt, 20)) return;
             }
-            throw new Error(`MicroPython did not respond on ${serialPort?.path || "the serial port"}. Check the board and USB connection.`);
+            throw new MicroPythonNotDetected();
         }
 
         async interruptProgram() {
@@ -766,16 +762,15 @@ if (isElectron) {
 
             serialLastData = "";
             if (!await this.sendByteLoopWaitNextCommand(3, 100, 100)) { // Ctrl + C
-                throw "Access to MicroPython error";
+                throw new MicroPythonNotDetected();
             }
 
             serialLastData = "";
             await writeSerialByte(4); // Soft reset
             await sleep(300);
 
-            // serialLastData = "";
             if (!await this.sendByteLoopWaitNextCommand(3, 100, 100)) { // Ctrl + C
-                throw "Exit main program error";
+                throw new MicroPythonNotDetected();
             }
         }
 
@@ -785,32 +780,38 @@ if (isElectron) {
             } else {
                 await this.interruptProgram();
             }
-            let checkVersion = /MicroPython\s+([^\s]+)\s+on\s+([0-9\-]+);\s?(.+)\s+with\s+([^\s]+)$/m.exec(serialLastData);
-            if (checkVersion) {
-                this.firmwareInfo = {
-                    version: checkVersion[1],
-                    date: checkVersion[2],
-                    board: checkVersion[3],
-                    cpu: checkVersion[4]
-                };
-            }
+            this.firmwareInfo = readMicroPythonBanner();
 
             if (this.isC5) {
                 // Soft reset inside raw REPL to avoid running the previous main.py.
                 serialLastData = "";
                 await writeSerialByte(4);
                 if (!await this.waitForPrompt(this.rawPrompt, 100)) {
+                    if (!this.firmwareInfo) throw new MicroPythonNotDetected();
                     throw new Error("MicroPython did not return to raw REPL after reset");
+                }
+            } else {
+                serialLastData = "";
+                await writeSerialByte(1); // Ctrl + A, enter raw REPL
+                if (!await this.waitForPrompt(this.rawPrompt, 40)) {
+                    if (!this.firmwareInfo) throw new MicroPythonNotDetected();
+                    throw new Error("MicroPython did not enter raw REPL");
                 }
             }
             RawREPLMode = true;
-            if (!this.isC5 && !await this.sendByteLoopWaitNextCommand(1, 50, 100)) { // Ctrl + A, Enter to Raw REPL
-                throw "Enter to Raw REPL fail";
-            }
         }
 
         async getFirmwareInfo() {
-            return this.firmwareInfo;
+            if (this.firmwareInfo) return this.firmwareInfo;
+
+            // A running program may scroll the banner out of the input buffer.
+            // Verify the interpreter itself before opening any file on the board.
+            serialLastData = "";
+            const response = RawREPLMode ? /OKmicropython\r?\n\x04\x04>$/ : /^micropython\r?\n>>> /m;
+            if (!await this.sendLineLoopWaitMatch("import sys; print(sys.implementation.name)", response, 50, 20)) {
+                throw new MicroPythonNotDetected();
+            }
+            return null;
         }
 
         async upload(fileName, content) {
@@ -1003,80 +1004,12 @@ if (isElectron) {
         });
     };
 
-    class UploadViaMSC {
-        constructor() {
-            RawREPLMode = false;
-            this.mount = null;
-        }
-
+    class UploadViaMSC extends UploadViaREPL {
         async start() {
-            if (!serialLastData.endsWith(">>>") && serialLastData.endsWith(">")) { // Raw REPL mode ?
-                serialLastData = "";
-                RawREPLMode = true;
-                await this.sendByteLoopWaitNextCommand(2, 100, 5); // Ctrl + B, Exit Raw REPL
-            }
-            RawREPLMode = false;
-            11
+            await this.interruptProgram();
+            this.firmwareInfo = readMicroPythonBanner();
 
-            serialLastData = "";
-            if (!await this.sendByteLoopWaitNextCommand(3, 100, 100)) { // Ctrl + C
-                throw "Access to MicroPython error";
-            }
-
-            serialLastData = "";
-            await writeSerialByte(4); // Soft reset
-            await sleep(300);
-
-            if (!await this.sendByteLoopWaitNextCommand(3, 100, 100)) { // Ctrl + C
-                throw "Exit main program error";
-            }
-
-            let checkVersion = /MicroPython\s+([^\s]+)\s+on\s+([0-9\-]+);\s?(.+)\s+with\s+([^\s]+)$/m.exec(serialLastData);
-            if (checkVersion) {
-                this.firmwareInfo = {
-                    version: checkVersion[1],
-                    date: checkVersion[2],
-                    board: checkVersion[3],
-                    cpu: checkVersion[4]
-                };
-            }
-
-            const platform = os.platform();
-
-            let drives = [];
-            if (platform === "win32") {
-                drives = await getMSCDrivesWindows();
-            } else if (platform === "linux" || platform === "darwin") {
-                throw `MSC not support in linux and darwin !`;
-
-                drives = await (new Promise((resolve, reject) => {
-                    let stdout = "";
-
-                    const df_h = spawn("df -a", [], { shell: true });
-
-                    df_h.stdout.on("data", (data) => {
-                        stdout = data.toString();
-                    });
-
-                    df_h.stderr.on("data", (data) => {
-                    });
-
-                    df_h.on("exit", (code) => {
-                        const info = stdout.split("\n")
-                            .filter(a => a.startsWith("/dev"))
-                            .map(a => a.split(" ").filter(a => a.length !== 0))
-                            .map(a => ({
-                                filesystem: a[0],
-                                blocks: +a[1] * 1024,
-                                mounted: a[5],
-                            }));
-                        resolve(info);
-                    });
-                }))
-            }
-
-            console.log("All drive:", drives);
-
+            const drives = await getMSCDrivesWindows();
             const board = boards.find(board => board.id === boardId);
 
             let RP2DriveInfo = drives.find(a => a.blocks === board.mscSize);
@@ -1098,15 +1031,9 @@ if (isElectron) {
                 });
             }
 
-            if (!RP2DriveInfo) {
-                throw `MSC drive not found !`;
-            }
-
+            if (!RP2DriveInfo) return false;
             this.mount = RP2DriveInfo.mounted;
-        }
-
-        async getFirmwareInfo() {
-            return this.firmwareInfo;
+            return true;
         }
 
         async upload(fileName, content) {
@@ -1115,46 +1042,11 @@ if (isElectron) {
             }
 
             await writeFileAsync(path.join(this.mount, "/", fileName), content);
-            // await sleep(50);
         }
 
         async end() {
-            if (os.platform() === "linux") {
-                await sleep(2000);
-            }
             await writeSerialByte(4); // Soft reset
             await sleep(300);
-        }
-
-        async sendByteLoopWaitNextCommand(data, delay = 100, max_try = 5) {
-            let okFlag = false;
-            for (let i = 0; i < max_try; i++) {
-                await writeSerialByte(data);
-                await sleep(delay);
-                if (microPythonIsReadyNextCommand()) {
-                    okFlag = true;
-                    break;
-                }
-
-            }
-            return okFlag;
-        }
-
-        async sendLineLoopWaitMatch(line, regex, delay = 100, max_try = 5) {
-            await this.writeSerialNewLine(line);
-            let okFlag = false;
-            for (let i = 0; i < max_try; i++) {
-                await sleep(delay);
-                if (serialLastData.match(regex)) {
-                    okFlag = true;
-                    break;
-                }
-            }
-            return okFlag;
-        }
-
-        writeSerialNewLine(text) {
-            writeSerial(text + ((!RawREPLMode) ? "\r\n" : "\x04"));
         }
     };
 
@@ -1253,71 +1145,51 @@ if (isElectron) {
 
         console.log(filesUpload);
 
+        const board = boards.find(board => board.id === boardId);
+        const port = serialPort;
+        // Continue permits an older version once, but still requires MicroPython.
+        const allowOlderVersion = skipFirmwareUpgrade;
+        skipFirmwareUpgrade = false;
+        statusLog("Checking MicroPython firmware");
+        let method, info;
         try {
-            let method;
-
-            const enterToREPL = async () => {
-                method = new UploadViaREPL();
-                try {
-                    await method.start();
-                } catch (e) {
-                    if (!isEsp32C5Board() && typeof globalThis.firmwareUpgradeFlow === "function") {
-                        globalThis.firmwareUpgradeFlow();
-                    }
-                    throw e;
-                }
-            };
-
-            let board = boards.find(board => board.id === boardId);
-            if (board.uploadMode && board.uploadMode === "REPL") {
-                await enterToREPL();
-            } else if (board.uploadMode && board.uploadMode === "MSC") {
-                method = new UploadViaMSC();
-                try {
-                    await method.start();
-                } catch (e) {
-                    console.warn(e);
-                    NotifyW("Switch to upload via RawREPL [RECOMMENDED Upgrade firmware]");
-                    await enterToREPL();
-                }
-            } else {
+            if (board.uploadMode === "MSC") {
+                if (isElectron && os.platform() === "win32") method = new UploadViaMSC();
+            } else if (board.uploadMode !== "REPL") {
                 method = new UploadOnBoot();
-
-                try {
-                    await method.start();
-                } catch (e) {
-                    console.warn(e);
-                    NotifyW("Switch to upload via RawREPL [RECOMMENDED Upgrade firmware]");
-                    await enterToREPL();
-                }
             }
-
-            // Continue bypasses the firmware check for this upload only.
-            if (skipFirmwareUpgrade) {
-                skipFirmwareUpgrade = false;
-            } else if (boardId) {
-                const info = await method.getFirmwareInfo();
-                updateFirmwareStatus(info && info.version);
-                const firmware = board.firmware[0];
-                if (info && firmware?.version && firmware.version !== info.version &&
-                    Date.parse(info.date) < Date.parse(firmware.date)) {
-                    if ((isElectron || firmware.cpu === "ESP32-C5") && typeof globalThis.firmwareUpgradeFlow === "function") {
-                        globalThis.firmwareUpgradeFlow();
-                    }
-                    throw "Upload fail: MicroPython firmware is out of date";
-                }
+            // A missing drive or legacy boot handshake can fall back to raw REPL.
+            // Serial I/O errors must still abort the transfer.
+            if (method && !await method.start()) {
+                statusLog("Switching to raw REPL");
+                method = null;
             }
-
-            for (let a of filesUpload) {
-                statusLog(`Uploading ${a.file}`);
-                await method.upload(a.file, a.content);
+            if (!method) {
+                method = new UploadViaREPL();
+                await method.start();
             }
-
-            await method.end();
-            delete method;
-        } catch (e) {
-            throw e;
+            info = await method.getFirmwareInfo();
+        } catch (error) {
+            if (error instanceof MicroPythonNotDetected && port && port === serialPort && port.isOpen !== false) {
+                updateFirmwareStatus(null);
+                await globalThis.firmwareUpgradeFlow?.({ fromUpload: true, microPythonMissing: true });
+            }
+            throw error;
         }
+
+        updateFirmwareStatus(info?.version);
+        const firmware = board.firmware?.[0];
+        if (!allowOlderVersion && info && firmware?.version && firmware.version !== info.version &&
+            Date.parse(info.date) < Date.parse(firmware.date)) {
+            await globalThis.firmwareUpgradeFlow?.({ fromUpload: true });
+            throw new Error("MicroPython firmware is out of date");
+        }
+
+        for (const file of filesUpload) {
+            statusLog(`Uploading ${file.file}`);
+            await method.upload(file.file, file.content);
+        }
+        await method.end();
     }
 
     let uploadProgramIsRunning = false;
@@ -1407,7 +1279,10 @@ if (isElectron) {
             }
         } catch (e) {
             $("#upload-log-dialog .title").text("Upload Fail");
-            NotifyE(!isArduinoPlatform && e instanceof Error ? e.message : "Upload Fail !");
+            // The firmware dialog already explains why the upload stopped.
+            if (isArduinoPlatform || !$("#firmware-upgrade-dialog article.todo").is(":visible")) {
+                NotifyE(!isArduinoPlatform && e instanceof Error ? e.message : "Upload Fail !");
+            }
             statusLog(`Upload fail because ${e}`);
             console.warn(e);
 

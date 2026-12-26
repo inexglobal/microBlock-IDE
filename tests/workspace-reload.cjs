@@ -79,6 +79,37 @@ app.whenReady().then(async () => {
     await checkBlocks();
     assert.equal(await run('readProjectHistory().some(item => !JSON.parse(item.data)["main.xml"]?.includes("<block "))'), false);
 
+    // A Code preview must close floating Blockly widgets and retain the view,
+    // including when the hidden workspace receives a window resize event.
+    const settle = () => sleep(150);
+    const switchTo = async mode => {
+        await run(`document.querySelector('#mode-select-switch [data-value="${mode}"]').click()`);
+        await waitFor(() => run(`useMode === "${mode === 1 ? "block" : "code"}"`), "editor switch");
+        await settle();
+    };
+    const viewport = () => run(`(() => {
+        const { viewLeft, viewTop, viewWidth, viewHeight } = blocklyWorkspace.getMetrics();
+        return [viewLeft + viewWidth / 2, viewTop + viewHeight / 2, blocklyWorkspace.scale];
+    })()`);
+    await run("blocklyWorkspace.zoomCenter(1); blocklyWorkspace.scroll(95, 130)");
+    await settle();
+    const original = await viewport();
+    await run("blocklyWorkspace.showContextMenu(new MouseEvent('contextmenu', {button: 2, clientX: 400, clientY: 200}))");
+    assert.equal(await run("Blockly.WidgetDiv.isVisible()"), true);
+    for (const resize of [false, true]) {
+        await switchTo(2);
+        assert.equal(await run("Blockly.WidgetDiv.isVisible()"), false);
+        if (resize) {
+            win.setContentSize(980, 680);
+            await settle();
+        }
+        await switchTo(1);
+        const [x, y, scale] = await viewport();
+        assert.ok(Math.abs(x - original[0]) < 1 && Math.abs(y - original[1]) < 1, "Workspace center changed");
+        assert.equal(scale, original[2]);
+        await checkBlocks();
+    }
+
     // Intentional deletion must still be saved.
     await run("blocklyWorkspace.clear()");
     await waitFor(async () => await savedCount() === 0, "deletion to be saved");
@@ -92,8 +123,36 @@ app.whenReady().then(async () => {
     await ready();
     await sleep(100);
     assert.equal(await run("editor.getValue()"), source);
-    console.log("Workspace reload checks passed");
-    app.exit(0);
+    await run("NotifyConfirm = async () => true; void 0");
+    await switchTo(1);
+    assert.ok(await run(`(() => {
+        const rect = blocklyWorkspace.getTopBlocks(false)[0].getSvgRoot().getBoundingClientRect();
+        const view = blocklyWorkspace.getMetrics();
+        return Math.abs(rect.x + rect.width / 2 - view.absoluteLeft - view.viewWidth / 2) < 12 &&
+            Math.abs(rect.y + rect.height / 2 - blocklyArea.getBoundingClientRect().top - view.viewHeight / 2) < 12;
+    })()`), "Converted Python should be centered");
+
+    // Exercise all four editor layouts, including the two-row phone toolbar.
+    await run("$('#switch-to-sim-mode, #install-pwa').show(); void 0");
+    for (const width of [1100, 740, 620, 440, 360]) {
+        win.setContentSize(width, 620);
+        await settle();
+        assert.ok(await run(`(() => {
+            const rect = selector => document.querySelector(selector).getBoundingClientRect();
+            const menu = document.querySelector("#file-explorer-open-btn");
+            const bar = rect(".control-box");
+            const upload = rect("#upload-program");
+            const open = rect("#open-project");
+            return menu.getBoundingClientRect().left > bar.left && parseFloat(getComputedStyle(menu).borderWidth) > 0 &&
+                rect(".header-logo").right <= rect("#mode-select-switch").left && rect("#code-share").right <= bar.right &&
+                Math.abs(upload.left + upload.width / 2 - bar.left - bar.width / 2) < 1 &&
+                (open.right < upload.left || open.bottom < upload.top) && upload.right < rect("#open-note").left;
+        })()`), "Toolbar layout at " + width);
+    }
+    console.log("Workspace reload, editor mode and toolbar checks passed");
+    // Let Electron 9 finish tearing down the renderer before quitting on Windows.
+    app.once("window-all-closed", () => setTimeout(() => app.quit(), 500));
+    win.destroy();
 }).catch(error => {
     console.error(error);
     app.exit(1);

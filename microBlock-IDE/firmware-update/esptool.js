@@ -713,11 +713,8 @@ class EspLoader {
 
     while (filesize - position > 0) {
       let percentage = Math.floor(100 * (seq + 1) / blocks);
-      this.logMsg(
-          "Writing at " + this.toHex(address + seq * flashWriteSize, 8) + "... (" + percentage + " %)"
-      );
       if (this.updateProgress !== null) {
-        this.updateProgress(part, percentage);
+        this.updateProgress(part, percentage, this.toHex(address + position, 8));
       }
       if (filesize - position >= flashWriteSize) {
         block = Array.from(new Uint8Array(binaryData, position, flashWriteSize));

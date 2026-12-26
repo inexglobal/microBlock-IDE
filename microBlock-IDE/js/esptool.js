@@ -455,7 +455,7 @@ class EspLoader {
    * Closes the Web Serial connection.
    */
   async disconnect() {
-    boardReset(false); // Exit BOOT mode
+    await boardReset(false); // Exit BOOT mode
     /*
     if (reader) {
       await reader.cancel();
@@ -477,12 +477,8 @@ class EspLoader {
    * Gets a writer from the output stream and send the raw data over WebSerial.
    */
   async writeToStream(data) {
-    // const writer = outputStream.getWriter();
-    writer = serialPort.writable.getWriter();
-    await writer.write(new Uint8Array(data));
-    writer.releaseLock();
-    writer = null;
-    // await writeSerialBytes(data);
+    // The IDE already holds the writer for the port used by Upload.
+    await writeSerialBytes(data);
   }
 
   hexFormatter(bytes) {
@@ -780,11 +776,8 @@ class EspLoader {
 
     while (filesize - position > 0) {
       let percentage = Math.floor(100 * (seq + 1) / blocks);
-      /*this.logMsg(
-          "Writing at " + this.toHex(address + seq * flashWriteSize, 8) + "... (" + percentage + " %)"
-      );*/
       if (this.updateProgress !== null) {
-        this.updateProgress(part, percentage);
+        this.updateProgress(part, percentage, this.toHex(address + position, 8));
       }
       if (filesize - position >= flashWriteSize) {
         block = Array.from(new Uint8Array(binaryData, position, flashWriteSize));

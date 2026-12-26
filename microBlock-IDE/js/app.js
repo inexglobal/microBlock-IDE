@@ -181,6 +181,12 @@ let updateBlockCategory = async () => {
 };
 
 Blockly.triggleResize = function(e) {
+    // Code mode hides the whole section. Resizing a hidden workspace to 0x0
+    // makes Blockly clamp the scroll position to the first block.
+    const width = blocklyArea.offsetWidth;
+    const height = blocklyArea.offsetHeight;
+    if (!width || !height) return;
+
     // Compute the absolute coordinates and dimensions of blocklyArea.
     var element = blocklyArea;
     var x = 0;
@@ -193,12 +199,10 @@ Blockly.triggleResize = function(e) {
     // Position blocklyDiv over blocklyArea.
     blocklyDiv.style.left = x + 'px';
     blocklyDiv.style.top = y + 'px';
-    blocklyDiv.style.width = blocklyArea.offsetWidth + 'px';
-    blocklyDiv.style.height = blocklyArea.offsetHeight + 'px';
+    blocklyDiv.style.width = width + 'px';
+    blocklyDiv.style.height = height + 'px';
     // Size category icons using the workspace left after the header and footer.
-    if (blocklyArea.offsetHeight > 0) {
-        blocklyDiv.style.setProperty('--blockly-workspace-height', blocklyArea.offsetHeight + 'px');
-    }
+    blocklyDiv.style.setProperty('--blockly-workspace-height', height + 'px');
     Blockly.svgResize(blocklyWorkspace);
 };
 
@@ -421,8 +425,9 @@ let mainPaneResizeFrame = 0;
 const updateMainPaneResponsiveLayout = width => {
     if (!mainPane || width <= 0) return;
 
-    mainPane.classList.toggle("main-layout-compact", width < 900);
-    mainPane.classList.toggle("main-layout-narrow", width < 620);
+    // Leave space for the framed menu, simulator switch and install button.
+    mainPane.classList.toggle("main-layout-compact", width < 930);
+    mainPane.classList.toggle("main-layout-narrow", width < 710);
     mainPane.classList.toggle("main-layout-tiny", width < 430);
 
     cancelAnimationFrame(mainPaneResizeFrame);

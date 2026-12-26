@@ -15,8 +15,20 @@ export async function flashEsp32C5(port, firmware, url, setProgress) {
     const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
     if (hash !== firmware.sha256) throw new Error("Firmware checksum mismatch for " + firmware.path);
 
+    // The C5 image starts at the bootloader. reportProgress counts compressed
+    // bytes, so take the actual flash block address from esptool's write log.
+    const startAddress = 0x2000;
+    let address = startAddress;
+    const log = message => {
+        const match = /^Writing at (0x[\da-f]+)/i.exec(message);
+        if (match) address = Number(match[1]);
+        console.log(message);
+    };
     const transport = new Transport(port);
-    const loader = new ESPLoader({ transport, baudrate: 115200 });
+    const loader = new ESPLoader({
+        transport, baudrate: 115200,
+        terminal: { clean() {}, write: log, writeLine: log }
+    });
     try {
         setProgress(0, "Connecting to ESP32-C5...");
         await loader.main();
@@ -26,14 +38,17 @@ export async function flashEsp32C5(port, firmware, url, setProgress) {
 
         setProgress(0, "Erasing flash...");
         await loader.writeFlash({
-            // MicroPython's merged C5 binary begins at the bootloader, not at zero.
-            fileArray: [{ address: 0x2000, data }],
+            fileArray: [{ address: startAddress, data }],
             flashMode: "keep",
             flashFreq: "keep",
             flashSize: "keep",
             compress: true,
             eraseAll: true,
-            reportProgress: (_, written, total) => setProgress(100 * written / total)
+            reportProgress: (_, written, total) => {
+                const percent = Math.floor(100 * written / total);
+                const hex = address.toString(16).toUpperCase().padStart(8, "0");
+                setProgress(percent, `Write at 0x${hex} (${percent}%)`);
+            }
         });
         // esptool-js 0.7.1 only releases RTS in HardReset. Pulse EN with BOOT
         // released so the IPST-WiFi 5 starts MicroPython after writing.

@@ -375,7 +375,7 @@ let skipFirmwareUpgrade = false;
         });
     };
 
-    async function firmwareUpgradeFlow() {
+    async function firmwareUpgradeFlow({ microPythonMissing = false, fromUpload = false } = {}) {
         console.log("[firmware.js] firmwareUpgradeFlow called");
 
         let board = boards.find(board => board.id === boardId);
@@ -390,10 +390,18 @@ let skipFirmwareUpgrade = false;
 
         stopRP2DrivePolling();
 
-        // The C5 loader can borrow the IDE's existing serial connection on both platforms.
+        // Web users still need the BOOT instructions after downloading the UF2.
+        const isRP2 = (board.chip || "").startsWith("RP2");
+        $("#firmware-upgrade-dialog .note-for-rp2").toggle(isRP2);
+
+        // Reuse the IDE's serial port when an upload triggered this prompt.
         const useC5Loader = board.firmware.some(firmware => firmware.cpu === "ESP32-C5");
-        $("#firmware-upgrade-dialog .c5-erase-warning").toggle(useC5Loader);
-        if (!isElectron && board.chip === "ESP32" && !useC5Loader) {
+        $("#firmware-prompt").text(microPythonMissing
+            ? "MicroPython was not detected. Check the board and USB connection before upgrading."
+            : fromUpload ? "Your MicroPython firmware is out of date." : "Choose the MicroPython firmware for your board.");
+        $("#continue-upload").toggle(!microPythonMissing);
+        $("#firmware-upgrade-dialog .firmware-erase-warning").toggle(board.chip === "ESP32");
+        if (!isElectron && board.chip === "ESP32" && !useC5Loader && !fromUpload) {
             const w = 600, h = 460;
             const y = (window.top.outerHeight / 2) + window.top.screenY - (h / 2);
             const x = (window.top.outerWidth / 2) + window.top.screenX - (w / 2);
@@ -403,21 +411,11 @@ let skipFirmwareUpgrade = false;
                 `width=600,height=500,top=${y},left=${x}`
             );
             return;
-        } else {
-            if (board?.chip.indexOf("RP2") >= 0) {
-                if (!isElectron) {
-                    $("#install-firmware-button").prop("disabled", false);
-                    $("#firmware-upgrade-dialog .note-for-rp2").hide();
-                } else {
-                    $("#install-firmware-button").prop("disabled", true);
-                    $("#firmware-upgrade-dialog .note-for-rp2").show();
-                    startRP2DrivePolling();
-                }
-            } else {
-                $("#install-firmware-button").prop("disabled", false);
-                $("#firmware-upgrade-dialog .note-for-rp2").hide();
-            }
         }
+
+        const waitForDrive = isElectron && isRP2;
+        $("#install-firmware-button").prop("disabled", waitForDrive);
+        if (waitForDrive) startRP2DrivePolling();
 
         $("#firmware-upgrade-dialog article").hide();
         $("#firmware-upgrade-dialog article.todo").show();
@@ -540,18 +538,13 @@ let skipFirmwareUpgrade = false;
                     };
 
                     const espTool = new EspLoader({
-                        updateProgress: (part, percentage) => {
-                            setFirmwareProgress(percentage, `${percentage}%`);
+                        updateProgress: (part, percentage, address) => {
+                            setFirmwareProgress(percentage, `Write at ${address} (${percentage}%)`);
                         },
                         logMsg,
                         debugMsg,
-                        debug: true
+                        debug: false
                     });
-
-                    if (writer) {
-                        writer.releaseLock();
-                        writer = null;
-                    }
 
                     let synced = false;
                     for (let i = 0; i < 20; i++) {
@@ -592,14 +585,12 @@ let skipFirmwareUpgrade = false;
 
                     espTool.setPortBaudRate(115200);
 
-                    writer = serialPort.writable.getWriter();
-                    firmwareUpdateMode = false;
-
                     showFirmwareDone(true, "Firmware Upgrade Successful");
                 } catch (err) {
                     console.error(err);
-                    firmwareUpdateMode = false;
                     showFirmwareDone(false, "Firmware Upgrade Fail : " + err.toString());
+                } finally {
+                    firmwareUpdateMode = false;
                 }
             } else {
                 let comPort;
@@ -688,17 +679,26 @@ let skipFirmwareUpgrade = false;
                     }
                 };
 
+                let pendingLine = "";
                 esptool.stdout.on("data", (data) => {
                     console.log("stdout:", data.toString());
 
-                    let lines = data.toString().split(/\r?\n/).map(a => a.trim()).filter(Boolean);
-                    let line = lines.length ? lines[lines.length - 1] : data.toString().trim();
-
-                    $("#firmware-upgrade-dialog .progress-box > .caption").text(line);
-
-                    let percent = /\((\d+)\s?%\)$/.exec(line);
-                    if (percent) {
-                        setFirmwareProgress(+percent[1], line);
+                    // esptool uses carriage returns and flushes without a newline.
+                    // A stdout chunk can contain several updates or just part of one.
+                    const lines = (pendingLine + data.toString()).split(/[\r\n]/);
+                    pendingLine = lines.pop();
+                    if (/%\)\s*$/.test(pendingLine)) {
+                        lines.push(pendingLine);
+                        pendingLine = "";
+                    }
+                    for (const line of lines) {
+                        const write = /Writing at 0x([\da-f]+)\.*\s*\(\s*(\d+)\s*%\)/i.exec(line);
+                        if (write) {
+                            const hex = write[1].toUpperCase().padStart(8, "0");
+                            setFirmwareProgress(+write[2], `Write at 0x${hex} (${write[2]}%)`);
+                        } else if (line.trim()) {
+                            $("#firmware-upgrade-dialog .progress-box > .caption").text(line.trim());
+                        }
                     }
                 });
 

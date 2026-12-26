@@ -155,8 +155,9 @@
         <article class="main">
             <header>
                 <div class="left">
-                    <button id="file-explorer-open-btn">
-                        <i class="fas fa-bars"></i>
+                    <button type="button" id="file-explorer-open-btn" aria-label="Open file explorer"
+                            aria-controls="file-explorer-dialog">
+                        <i class="fas fa-bars" aria-hidden="true"></i>
                     </button>
                     <div class="header-logo animate__animated animate__bounceInLeft">microBlock</div>
                 </div>
@@ -225,7 +226,8 @@
                     <ul class="button-list left">
                         <li><button id="new-project" data-tippy-content="New project"><i
                                     class="far fa-file"></i></button></li>
-                        <li><input type="text" id="project-name" value="myProject" placeholder="Project Name"></li>
+                        <li class="project-name-field"><input type="text" id="project-name" value="myProject"
+                                placeholder="Project Name"></li>
                         <li><button id="save-project" data-tippy-content="Save project"><i
                                     class="far fa-save"></i></button></li>
                         <li><button id="open-project" data-tippy-content="Open project"><i
@@ -233,7 +235,7 @@
                     </ul>
                     <ul class="button-list center">
                         <li>
-                            <button id="upload-program" data-tippy-content="Upload" class="zoom">
+                            <button id="upload-program" data-tippy-content="Upload" aria-label="Upload" class="zoom">
                                 <div><i class="fas fa-upload"></i></div>
                             </button>
                         </li>
@@ -468,20 +470,19 @@
         <section>
             <header>
                 <div class="title">Firmware Upgrade</div>
-                <div class="close-btn"><i class="fas fa-times"></i></div>
+                <button type="button" class="close-btn" aria-label="Close"><i class="fas fa-times" aria-hidden="true"></i></button>
             </header>
             <section>
                 <article class="todo">
                     <div class="icon"><i class="far fa-meh"></i></div>
-                    <p>You haven't installed MicroPython or it's out of date.</p>
+                    <p id="firmware-prompt"></p>
                     <select id="firmware-version-select"></select>
-                    <p class="c5-erase-warning" style="display: none">This upgrade erases all files on the board. Back
+                    <p class="firmware-erase-warning" style="display: none">This upgrade erases all files on the board. Back
                         up your files first.</p>
                     <div class="botton-group">
                         <button id="install-firmware-button">Upgrade Firmware</button>
                         <button id="continue-upload">Continue</button>
                     </div>
-                    <div class="note-for-rp2">Hold BOOT button then click RESET button before next</div>
                 </article>
                 <article class="doing">
                     <div class="icon loading"><i class="fas fa-truck-loading"></i></div>
@@ -502,6 +503,7 @@
                         <button class="close-btn">Close</button>
                     </div>
                 </article>
+                <div class="note-for-rp2" style="display: none">Hold BOOT Button and press RESET button</div>
             </section>
         </section>
     </div>

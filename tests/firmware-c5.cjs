@@ -24,13 +24,54 @@ async function checkFirmware() {
     let popup, writes = 0, connections = 0, chip = 23;
     const signals = [];
     window.open = url => { popup = url; };
+    const rp2Boards = boards.filter(b => b.chip?.startsWith("RP2") && b.firmware?.length);
+    const bootNote = $("#firmware-upgrade-dialog .note-for-rp2");
+    check(rp2Boards.length && bootNote.text() === "Hold BOOT Button and press RESET button", "RP2 boot instruction");
+    for (const rp2 of rp2Boards) {
+        boardId = rp2.id;
+        await firmwareUpgradeFlow();
+        check(bootNote.is(":visible") && bootNote.css("color") === "rgb(255, 0, 0)" &&
+            !$("#install-firmware-button").prop("disabled"), "Red BOOT instructions and UF2 download for " + boardId);
+    }
+    const originalClick = HTMLAnchorElement.prototype.click;
+    try {
+        HTMLAnchorElement.prototype.click = function () { check(this.download === "firmware.uf2", "UF2 download"); };
+        await $("#install-firmware-button").triggerHandler("click");
+        check(bootNote.is(":visible") && $("#firmware-upgrade-status").text().includes("Downloaded UF2"),
+            "Keep the BOOT instructions during manual UF2 copying");
+    } finally {
+        HTMLAnchorElement.prototype.click = originalClick;
+    }
+    $("#firmware-upgrade-dialog .close-btn").first().click();
     boardId = "ipst-wifi";
     await firmwareUpgradeFlow();
     check(popup.startsWith("/firmware.html?board=ipst-wifi&"), "Classic ESP32 popup");
     popup = null;
+    await firmwareUpgradeFlow({ microPythonMissing: true, fromUpload: true });
+    check(!popup && !bootNote.is(":visible") && $("#firmware-upgrade-dialog article.todo").is(":visible") &&
+        !$("#continue-upload").is(":visible"), "Missing MicroPython prompts in place and cannot be skipped");
+    // Exercise the classic in-page loader with a borrowed Web Serial writer.
+    const captions = [];
+    const sent = [];
+    serialPort = { writable: new WritableStream({ write(bytes) { sent.push(...bytes); } }) };
+    writer = serialPort.writable.getWriter();
+    const borrowedWriter = writer;
+    Object.assign(EspLoader.prototype, {
+        connect: () => true, sync() { return this.writeToStream([0xc0, 0x08]); },
+        chipName: () => "ESP32", macAddr: () => [],
+        runStub() { return new EspStubLoader(this); },
+        checkCommand() {}, disconnect() {},
+        flashBlock() { captions.push($("#firmware-upgrade-dialog .caption").text()); }
+    });
+    await $("#install-firmware-button").triggerHandler("click");
+    check(captions.length > 1 && captions[0].startsWith("Write at 0x00001000 (") &&
+        captions[1].startsWith("Write at 0x00005000 (") && captions.pop().endsWith("(100%)"),
+        "Classic ESP32 shows the actual flash address for each block");
+    check(writer === borrowedWriter && sent[0] === 0xc0 && !firmwareUpdateMode, "Classic ESP32 reuses the serial writer");
     boardId = board.id;
     await firmwareUpgradeFlow();
-    check(!popup && $(".c5-erase-warning").is(":visible"), "C5 reuses the IDE dialog and warns before erase");
+    check(!popup && $(".firmware-erase-warning").is(":visible") && $("#continue-upload").is(":visible"),
+        "C5 reuses the IDE dialog, warns before erase and restores Continue");
 
     // Keep the actual transport, firmware fetch and checksum. Replace hardware I/O.
     serialPort = { getInfo: () => ({}), setSignals: async flags => signals.push(flags) };
@@ -49,8 +90,16 @@ async function checkFirmware() {
         check(address === 0x2000 && address === this.chip.BOOTLOADER_FLASH_OFFSET, "C5 flash address");
         check(data[0x8000 - address] === 0xaa && data[0x10000 - address] === 0xe9, "Partition and app locations");
         check(options.flashFreq === "keep" && options.flashMode === "keep", "Keep C5 image parameters");
-        options.reportProgress(0, 1, 2);
-        check($(".progress-box > .caption").text().includes("50.00%"), "Flash progress");
+        const caption = () => $("#firmware-upgrade-dialog .progress-box > .caption").text();
+        options.reportProgress(0, 0, 100);
+        check(caption() === "Write at 0x00002000 (0%)", "C5 initial flash address");
+        this.info("Writing at 0xabcd... (3%)");
+        options.reportProgress(0, 3, 100);
+        check(caption() === "Write at 0x0000ABCD (3%)" &&
+            $("#firmware-upgrade-dialog .back-drop")[0].style.width === "3%", "C5 uses the decompressed address");
+        this.info("Writing at 0x1e1000... (100%)");
+        options.reportProgress(0, 100, 100);
+        check(caption() === "Write at 0x001E1000 (100%)", "C5 final flash progress");
     };
     const run = async () => {
         await $("#install-firmware-button").triggerHandler("click");
@@ -77,6 +126,13 @@ async function checkFirmware() {
     const encoder = new TextEncoder();
     const prompt = () => "\r\nMicroPython " + banner + "; IPST-WiFi5 with ESP32-C5\r\n>>> ";
     sleep = async () => {};
+    // Trigger the actual Upload button with an open, silent port.
+    $("#firmware-upgrade-dialog .close-btn").first().click();
+    await $("#upload-program").triggerHandler("click");
+    check($("#firmware-upgrade-dialog article.todo").is(":visible") && $("#firmware-prompt").text().includes("not detected") &&
+        !$("#continue-upload").is(":visible") && !$("#upload-program").prop("disabled") && writes === 1,
+        "Upload prompts on missing MicroPython without starting another flash");
+    $("#firmware-upgrade-dialog .close-btn").first().click();
     signals.length = 0;
     writer.write = async bytes => {
         // Simulate a board stuck until the first hardware reset.
@@ -121,7 +177,9 @@ async function checkFirmware() {
     check(signals.length === 2 && signals[0].requestToSend && !signals[1].requestToSend, "Recover from a silent board");
     banner = "v1.28.0 on 2026-04-01";
     await realDeviceUploadFlow("print(2)").catch(() => {});
-    check(programs.length === 1 && $("#firmware-upgrade-dialog article.todo").is(":visible"), "Offer the C5 upgrade for older builds");
+    check(programs.length === 1 && $("#firmware-upgrade-dialog article.todo").is(":visible") &&
+        $("#firmware-prompt").text().includes("out of date") && $("#continue-upload").is(":visible"),
+        "Offer the C5 upgrade for older builds");
     let retry;
     $("#upload-program").off("click").on("click", () => { retry = realDeviceUploadFlow("print(2)"); });
     $("#continue-upload").click();
@@ -141,8 +199,10 @@ app.whenReady().then(async () => {
     win.webContents.setUserAgent("microBlock firmware regression Chromium/83.0");
     await win.loadURL("microblock://./index.html");
     await win.webContents.executeJavaScript("(" + checkFirmware.toString() + ")()");
-    console.log("ESP32-C5 firmware checks passed");
-    app.exit(0);
+    console.log("RP2, ESP32 and ESP32-C5 firmware checks passed");
+    // Let Electron 9 finish tearing down the renderer before quitting on Windows.
+    app.once("window-all-closed", () => setTimeout(() => app.quit(), 500));
+    win.destroy();
 }).catch(error => {
     console.error(error);
     app.exit(1);

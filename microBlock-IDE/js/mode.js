@@ -1,6 +1,7 @@
 let editor = null, editorReadonly = true;
 let useMode = "block";
 let onKeyUpTimer = null;
+let previewCenter = null;
 
 function ensureMainEditor(isArduinoPlatform) {
     const container = $("#code-editor > article")[0];
@@ -85,7 +86,8 @@ $("#mode-select-switch > li").off("click").on("click", async function () {
     let value = $(this).attr("data-value");
 
     if (value == 1) { // Block mode
-        if (file_name_select.endsWith(".py") && editor) {
+        const fromSource = file_name_select.endsWith(".py") && !!editor;
+        if (fromSource) {
             if (editor.getValue().length > 0) {
                 if (!await NotifyConfirm("Code will convert to block (BETA). Are you confirm switch to block mode ?")) {
                     return;
@@ -108,14 +110,25 @@ $("#mode-select-switch > li").off("click").on("click", async function () {
 
         $("#blocks-editor").css("display", "flex");
         $("#code-editor").hide();
-
-        requestAnimationFrame(() => {
-            Blockly.triggleResize();
-        });
-
+        // Measure the visible workspace before centering converted or loaded blocks.
+        Blockly.triggleResize();
+        if (fromSource) {
+            blocklyWorkspace.scrollCenter();
+        } else if (previewCenter && workspaceReady) {
+            const { viewWidth, viewHeight } = blocklyWorkspace.getMetrics();
+            blocklyWorkspace.scroll(viewWidth / 2 - previewCenter.x, viewHeight / 2 - previewCenter.y);
+        }
+        previewCenter = null;
         useMode = "block";
 
     } else if (value == 2) { // Code mode
+        // Blockly's context menu lives outside #blocks-editor.
+        blocklyWorkspace.hideChaff();
+        if (useMode === "block" && file_name_select.endsWith(".xml")) {
+            // Blockly also listens to window resizes while the preview is open.
+            const { viewLeft, viewTop, viewWidth, viewHeight } = blocklyWorkspace.getMetrics();
+            previewCenter = { x: viewLeft + viewWidth / 2, y: viewTop + viewHeight / 2 };
+        }
         $("#blocks-editor").hide();
         $("#code-editor").css("display", "flex");
 
