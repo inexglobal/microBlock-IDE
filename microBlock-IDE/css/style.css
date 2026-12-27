@@ -103,6 +103,71 @@ body {
     padding: 10px 10px;
 }
 
+/* Keep the button face independent of the toolbar's selected and hover colors. */
+.page > article > header button,
+.control-box button,
+#note .delete-note,
+.dialog > header button,
+.dialog .item-action,
+.productivity-toolbar button,
+.extension-box .button button,
+#workspace-search-clear,
+#workspace-search-results .productivity-list-item,
+#open-help-website,
+#code-example-dialog .close-article,
+#file-explorer-dialog button,
+#code-share-dialog button,
+#project-create-dialog button,
+#port-select-dialog button,
+#NotiflixConfirmWrap:not(.project-confirm) .notiflix-confirm-buttons > a {
+    background-image: linear-gradient(rgba(255, 255, 255, 0.11), rgba(0, 0, 0, 0.03));
+    box-shadow: var(--pressed-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.28),
+        0 3px 0 var(--button-edge, #C5CFD8), 0 4px 6px rgba(20, 34, 48, 0.2));
+    transition: background-color 120ms, filter 120ms, box-shadow 80ms, transform 80ms;
+    outline: var(--button-focus, none) !important;
+    outline-offset: 3px;
+    -webkit-tap-highlight-color: transparent;
+    cursor: pointer;
+}
+
+body.keyboard-navigation button:focus {
+    --button-focus: 2px solid var(--focus-color, #365A79);
+}
+
+button:enabled:active,
+#NotiflixConfirmWrap .notiflix-confirm-buttons > a:active {
+    --pressed-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.2), 0 1px 0 var(--button-edge, #C5CFD8);
+}
+
+button:disabled {
+    --pressed-shadow: none;
+}
+
+.page > article > header .icon {
+    --button-edge: #40494D;
+    --focus-color: #FFF;
+}
+
+.page > .main > header,
+.dialog > header > .icon,
+#open-help-website,
+#create-project-btn,
+#port-select-button {
+    --button-edge: #926F06;
+}
+
+.page > article > header button:enabled:active,
+.control-box button:not(.zoom):enabled:active {
+    transform: translateY(2px);
+}
+
+#note .delete-note {
+    width: 22px;
+    height: 22px;
+    border-radius: 5px;
+    background-color: #FFF;
+}
+
 ul.switch-mode {
     padding: 0;
     margin: 0;
@@ -125,6 +190,50 @@ ul.switch-mode > li {
 ul.switch-mode > li.active {
     background-color: #FFF;
     color: #B7950B;
+}
+
+/* Keep the main switch's sliding thumb behind both labels. */
+#mode-select-switch {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    isolation: isolate;
+    background: linear-gradient(#AC8508, #BC9409);
+    box-shadow: inset 0 2px 3px rgba(105, 68, 0, 0.28), 0 1px 0 #FFE273;
+    -webkit-tap-highlight-color: transparent;
+}
+
+#mode-select-switch > li {
+    position: relative;
+    text-align: center;
+    transition: color 150ms ease;
+}
+
+#mode-select-switch > li.active {
+    background: transparent;
+    color: #886400;
+}
+
+#mode-select-switch > li:first-child::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: -1;
+    pointer-events: none;
+    border-radius: inherit;
+    background: linear-gradient(#FFF, #FFFCF4);
+    box-shadow: 0 2px 0 #DAC88E, 0 3px 5px rgba(92, 60, 0, 0.32);
+    transition: transform 240ms cubic-bezier(0.22, 0.8, 0.32, 1), box-shadow 90ms;
+}
+
+#mode-select-switch > li:first-child:not(.active)::before {
+    transform: translateX(100%);
+}
+
+#mode-select-switch:active > li:first-child::before {
+    box-shadow: inset 0 1px 3px rgba(92, 60, 0, 0.2), 0 1px 0 #DAC88E;
 }
 
 .embed ul.switch-mode {
@@ -306,6 +415,8 @@ ul.switch-mode > li:last-child {
 }
 
 .page > .main > footer > .control-box {
+    --button-edge: #14202B;
+    --focus-color: #FFF;
     padding: 14px 30px;
     background-color: #212F3C;
     display: grid;
@@ -409,6 +520,7 @@ ul.switch-mode > li:last-child {
 }
 
 .page > .main > footer > .control-box > ul.button-list > li > button.panel-toggle.is-active {
+    --button-edge: #A77F05;
     color: #212F3C;
     background-color: #F1C40F;
 }
@@ -420,10 +532,6 @@ ul.switch-mode > li:last-child {
 .page > .main > footer > .control-box > ul.button-list > li > button.panel-toggle.is-active::after {
     border-color: #F1C40F;
     background-color: #239B56;
-}
-
-.page > .main > footer > .control-box > ul.button-list > li > button.panel-toggle:focus {
-    box-shadow: 0 0 0 2px #FFF;
 }
 
 .page > .main > footer > .control-box > ul.button-list > li > button.loading i {
@@ -471,7 +579,11 @@ ul.switch-mode > li:last-child {
 .page > .main > footer > .control-box > ul.button-list > li > button.zoom {
     margin-right: 0;
     transform: scale(2) translateY(-20px);
-    box-shadow: 0 0 6px rgb(0 0 0 / 60%);
+    position: relative;
+}
+
+#upload-program:enabled:active {
+    top: 1px;
 }
 
 .page > .main > footer > .status-bar {
@@ -724,23 +836,23 @@ body.is-resizing-panel .page iframe {
 .dialog > header > .icon {
     display: flex;
     flex-direction: row;
+    align-items: center;
+    padding-right: 12px;
     height: 100%;
     position: relative;
 }
 
 .dialog > header > .icon > button {
-    padding: 0 20px;
-    height: 100%;
-    background-color: #F1C40F;
+    padding: 0 10px;
+    min-width: 34px;
+    height: 34px;
+    background-color: #B7950B;
     color: #FFF;
     border: none;
     outline: none;
-    font-size: 20px;
+    font-size: 16px;
     margin-left: 10px;
-}
-
-.dialog > header > .icon > button:last-child {
-    border-radius: 0 10px 0 0;
+    border-radius: 8px;
 }
 
 .dialog > header > .icon > button:hover {
@@ -849,6 +961,7 @@ body.is-resizing-panel .page iframe {
 }
 
 .add-extension-box button[type="reset"] {
+    --button-edge: #C5CFD8;
     background-color: #FFF;
     color: #1C2833;
     border: 1px solid #ECF0F1;
@@ -1128,18 +1241,25 @@ body.is-resizing-panel .page iframe {
     font-weight: bold;
 }
 
-#port-select-dialog > div > section > header > .close-btn {
+#port-select-dialog > div > section > header > .close-btn,
+#project-create-dialog > section > header > .close-btn {
     position: absolute;
     top: 50%;
     right: 10px;
     transform: translateY(-50%);
     font-size: 14px;
-    color: #B2BABB;
-    padding: 10px;
+    color: #34495E;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    background-color: #F0F3F5;
+    border: 1px solid #CFD8DF;
+    border-radius: 6px;
 }
 
-#port-select-dialog > div > section > header > .close-btn:hover {
-    color: #7F8C8D;
+#port-select-dialog > div > section > header > .close-btn:hover,
+#project-create-dialog > section > header > .close-btn:hover {
+    background-color: #E5EBEF;
 }
 
 #port-select-dialog > div > section > section > ul {
@@ -1212,20 +1332,6 @@ body.is-resizing-panel .page iframe {
     padding: 14px;
     font-size: 18px;
     font-weight: bold;
-}
-
-#project-create-dialog > section > header > .close-btn {
-    position: absolute;
-    top: 50%;
-    right: 10px;
-    transform: translateY(-50%);
-    font-size: 14px;
-    color: #B2BABB;
-    padding: 10px;
-}
-
-#project-create-dialog > section > header > .close-btn:hover {
-    color: #7F8C8D;
 }
 
 #project-create-dialog > section > section {
@@ -1418,9 +1524,8 @@ body.is-resizing-panel .page iframe {
 }
 
 #firmware-upgrade-dialog.fullScreen  > section {
-    max-width: 100%;
-    width: 100vw;
-    height: 100vh;
+    max-width: none;
+    min-height: 100%;
     border-radius: 0;
 }
 
@@ -1473,7 +1578,6 @@ body.is-resizing-panel .page iframe {
 }
 
 #firmware-upgrade-dialog  > section > section > article > p,
-#firmware-upgrade-dialog  > section > section > article > select,
 #firmware-upgrade-dialog  > section > section > article > .progress-box {
     margin-bottom: 30px;
 }
@@ -1486,25 +1590,15 @@ body.is-resizing-panel .page iframe {
     font-size: 16px;
 }
 
-#firmware-upgrade-dialog  > section > section > article > select {
-    display: block;
-    min-width: min(280px, 100%);
-    max-width: 100%;
-    font-size: 20px;
-    margin-left: auto;
-    margin-right: auto;
-    padding: 7px 10px;
-    background-color: #FFF;
-}
-
 #firmware-upgrade-dialog article button {
     margin: 4px;
     padding: 8px 22px;
     font-size: 18px;
 }
 
-#firmware-upgrade-dialog button,
-#firmware-upgrade-dialog select {
+#firmware-upgrade-dialog button {
+    outline: none;
+    -webkit-tap-highlight-color: transparent;
     background-color: var(--firmware-bg, #F0F3F5);
     color: #34495E;
     border: 1px solid #CFD8DF;
@@ -1527,13 +1621,12 @@ body.is-resizing-panel .page iframe {
     background-color: var(--firmware-hover, #E5EBEF);
 }
 
-#firmware-upgrade-dialog button:focus,
-#firmware-upgrade-dialog select:focus {
+#firmware-upgrade-dialog.keyboard-focus button:focus {
     outline: 2px solid #59778F;
     outline-offset: 3px;
 }
 
-#firmware-upgrade-dialog button:enabled:active {
+#firmware-upgrade-dialog button:enabled:active:not(.firmware-choice) {
     transform: translateY(1px);
     box-shadow: inset 0 1px 3px rgba(33, 47, 60, 0.15);
 }
@@ -1544,6 +1637,110 @@ body.is-resizing-panel .page iframe {
     cursor: not-allowed;
 }
 
+#firmware-upgrade-dialog .firmware-picker {
+    position: relative;
+    max-width: 480px;
+    margin: 0 auto 30px;
+    color: #34495E;
+    text-align: left;
+}
+
+#firmware-upgrade-dialog .firmware-choice {
+    --firmware-hover: #FFFCF0;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    max-width: 420px;
+    margin: 0 auto;
+    padding: 10px 14px 10px 10px;
+    border: 1px solid #CFD8DF;
+    border-radius: 9px;
+    background: #FFF;
+    font: 17px/1.35 Arial, sans-serif;
+    text-align: left;
+}
+
+.firmware-choice .fa-microchip {
+    width: 32px;
+    line-height: 32px;
+    background: #FFF5CC;
+    color: #896500;
+    text-align: center;
+    border-radius: 6px;
+}
+
+.firmware-choice span {
+    flex: 1;
+    min-width: 0;
+    margin: 0 12px;
+    overflow-wrap: anywhere;
+}
+
+.firmware-choice .fa-check-circle {
+    color: #218464;
+}
+
+.firmware-choice .fa-chevron-down {
+    font-size: 13px;
+}
+
+.firmware-choice[aria-expanded="true"] .fa-chevron-down {
+    transform: rotate(180deg);
+}
+
+#firmware-options {
+    position: absolute;
+    z-index: 2;
+    top: calc(100% + 8px);
+    left: 0;
+    width: 100%;
+    max-height: min(140px, 40vh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin: 0;
+    padding: 4px;
+    list-style: none;
+    background: #FFF;
+    border: 1px solid #CFD8DF;
+    border-radius: 9px;
+    box-shadow: 0 3px 10px rgba(33, 47, 60, 0.1);
+    -webkit-tap-highlight-color: transparent;
+}
+
+#firmware-options.above {
+    top: auto;
+    bottom: calc(100% + 8px);
+}
+
+#firmware-options li {
+    position: relative;
+    padding: 5px 34px 5px 12px;
+    font-size: 16px;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+    border-radius: 6px;
+}
+
+#firmware-options li[aria-selected="true"] {
+    background: #FFF5CC;
+    color: #212F3C;
+}
+
+#firmware-options li[aria-selected="true"]::after {
+    content: "\2713";
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-weight: bold;
+}
+
+#firmware-options li[aria-selected="false"]:hover,
+#firmware-upgrade-dialog.keyboard-focus #firmware-options li[aria-selected="false"].active {
+    background: #F0F3F5;
+}
+
 #firmware-upgrade-dialog  > section > section > article > .icon {
     font-size: 120px;
     margin: 40px auto;
@@ -1551,6 +1748,13 @@ body.is-resizing-panel .page iframe {
 
 #firmware-upgrade-dialog  > section > section > article.todo > .icon {
     color: #F1C40F;
+}
+
+@media (max-height: 620px) {
+    #firmware-upgrade-dialog article.todo > .icon {
+        font-size: 68px;
+        margin: 12px auto;
+    }
 }
 
 #firmware-upgrade-dialog  > section > section > article.doing > .icon.loading {
@@ -1663,10 +1867,13 @@ body.is-resizing-panel .page iframe {
 }
 
 #code-share-dialog > section > header > .close-btn {
-    align-self: stretch;
-    width: 56px;
+    --button-edge: #926F06;
+    width: 34px;
+    height: 34px;
+    margin-right: 12px;
+    border-radius: 8px;
     border: 0;
-    background: transparent;
+    background-color: #B7950B;
     color: #FFF;
     font-size: 18px;
 }
@@ -2133,8 +2340,9 @@ body.is-resizing-panel .page iframe {
 }
 
 #help-dialog > header > .icon > button {
+    --button-edge: #C5CFD8;
     margin: 0;
-    padding: 0 22px;
+    padding: 0 10px;
     color: #7F8C8D;
     background-color: #FFF;
 }
@@ -2748,6 +2956,45 @@ body.is-resizing-panel .page iframe {
     border-color: #D0D3D4;
 }
 
+/* Notiflix sets its title and button colors inline. */
+#NotiflixConfirmWrap:not(.project-confirm) .notiflix-confirm-buttons {
+    --button-edge: rgba(0, 0, 0, 0.24);
+}
+
+#NotiflixConfirmWrap.project-confirm .notiflix-confirm-head h5 {
+    color: #137A51 !important;
+}
+
+#NotiflixConfirmWrap.project-confirm .confirm-button-ok {
+    --button-top: #209560;
+    --button-base: #107A4D;
+    --button-edge: #095A39;
+}
+
+#NotiflixConfirmWrap.project-confirm .confirm-button-cancel {
+    --button-top: #788491;
+    --button-base: #606D7B;
+    --button-edge: #475361;
+}
+
+#NotiflixConfirmWrap.project-confirm .notiflix-confirm-buttons > a {
+    background: linear-gradient(var(--button-top), var(--button-base)) !important;
+    color: #FFF !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3),
+        0 3px 0 var(--button-edge), 0 5px 7px rgba(33, 47, 60, 0.18);
+    transition: filter 120ms, transform 80ms, box-shadow 80ms;
+    -webkit-tap-highlight-color: transparent;
+}
+
+#NotiflixConfirmWrap.project-confirm .notiflix-confirm-buttons > a:hover {
+    filter: brightness(1.06);
+}
+
+#NotiflixConfirmWrap.project-confirm .notiflix-confirm-buttons > a:active {
+    transform: translateY(2px);
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.16), 0 1px 0 var(--button-edge);
+}
+
 #file-explorer-open-btn {
     display: flex;
     align-items: center;
@@ -2757,14 +3004,23 @@ body.is-resizing-panel .page iframe {
     height: 38px;
     margin-left: 14px;
     padding: 0;
-    background: none;
+    background: linear-gradient(#E5B911, #C99B05);
     border: 2px solid #FFF;
     cursor: pointer;
     border-radius: 9px;
 }
 
 #file-explorer-open-btn:hover {
-    background-color: #D4AC0D;
+    filter: brightness(1.06);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .page > article > header button,
+    .control-box button,
+    #mode-select-switch > li,
+    #mode-select-switch > li:first-child::before {
+        transition: none;
+    }
 }
 
 #file-explorer-open-btn > i {
@@ -2808,9 +3064,14 @@ body.is-resizing-panel .page iframe {
 
 #file-explorer-dialog > article button {
     padding: 0;
-    border: none;
+    border: 1px solid #DAE2E8;
+    border-radius: 6px;
     outline: none;
-    background: none;
+    background-color: #F5F7F9;
+}
+
+#file-explorer-dialog > article button:hover {
+    background-color: #E5EBEF;
 }
 
 #file-explorer-dialog > article > header {
@@ -2827,6 +3088,8 @@ body.is-resizing-panel .page iframe {
 }
 
 #file-explorer-dialog > article > header button {
+    width: 30px;
+    height: 30px;
     margin-left: 5px;
     cursor: pointer;
 }
@@ -2834,7 +3097,6 @@ body.is-resizing-panel .page iframe {
 #file-explorer-dialog > article > header button > i {
     color: #2C3E50;
     font-size: 16px;
-    margin-left: 8px;
 }
 
 #file-explorer-dialog > article ul {
@@ -3473,7 +3735,7 @@ body.is-resizing-panel .page iframe {
     border-radius: 10px;
     text-align: left;
     font-family: inherit;
-    box-shadow: 0 1px 2px rgba(39, 59, 77, 0.03);
+    --button-edge: #DFE6EC;
 }
 
 #workspace-search-results .productivity-list-item:last-child {
@@ -3566,12 +3828,8 @@ body.is-resizing-panel .page iframe {
     background-color: #FFF0A6;
 }
 
-#workspace-search-results .productivity-list-item:hover,
-#workspace-search-results .productivity-list-item:focus {
-    border-color: #D4AC0D;
-    outline: none;
+#workspace-search-results .productivity-list-item:hover {
     background-color: #FFFDF2;
-    box-shadow: 0 0 0 2px rgba(241, 196, 15, 0.12);
 }
 
 #workspace-search-dialog .workspace-search-empty {
@@ -3644,12 +3902,6 @@ body.is-resizing-panel .page iframe {
     text-align: center;
     font-family: inherit;
     font-size: 11px;
-}
-
-#workspace-search-dialog .workspace-search-close:focus,
-#workspace-search-clear:focus {
-    outline: 2px solid #D4AC0D;
-    outline-offset: 2px;
 }
 
 @media screen and (max-width: 600px) {
@@ -4059,19 +4311,10 @@ body.is-resizing-panel .page iframe {
 
 #terminal > header > .icon > button:hover {
     background-color: #515A5A;
-    transform: translateY(-1px);
-}
-
-#terminal > header > .icon > button:active {
-    transform: translateY(0);
-}
-
-#terminal > header > .icon > button:focus-visible {
-    outline: 2px solid #F1C40F;
-    outline-offset: 2px;
 }
 
 #terminal > header > .icon > button.is-active {
+    --button-edge: #A77F05;
     color: #2C3E50;
     background-color: #F1C40F;
 }
@@ -4106,6 +4349,8 @@ body.is-resizing-panel .page iframe {
 }
 
 #file-explorer-dialog > article ul > li > button.delete-btn {
+    width: 24px;
+    height: 24px;
     outline: none;
     border: none;
     padding: 0;

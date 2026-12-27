@@ -50,12 +50,52 @@ async function checkFirmware() {
     await firmwareUpgradeFlow({ microPythonMissing: true, fromUpload: true });
     check(!popup && !bootNote.is(":visible") && $("#firmware-upgrade-dialog article.todo").is(":visible") &&
         !$("#continue-upload").is(":visible"), "Missing MicroPython prompts in place and cannot be skipped");
+    const versions = boards.find(b => b.id === boardId).firmware;
+    const choice = document.querySelector("button.firmware-choice");
+    const options = document.getElementById("firmware-options");
+    const press = key => choice.dispatchEvent(new KeyboardEvent("keydown", { key, cancelable: true }));
+    const dialog = document.querySelector("#firmware-upgrade-dialog > section");
+    const install = document.getElementById("install-firmware-button");
+    const height = dialog.offsetHeight;
+    const installTop = install.getBoundingClientRect().top;
+    choice.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    choice.click();
+    check(!options.hidden && options.children.length === versions.length, "Offer every firmware version");
+    check(dialog.offsetHeight === height && install.getBoundingClientRect().top === installTop,
+        "Opening the firmware list keeps the dialog and buttons in place");
+    check(getComputedStyle(choice).outlineStyle === "none" && getComputedStyle(options.children[0]).boxShadow === "none",
+        "Mouse selection adds no focus frame");
+    press("ArrowDown");
+    check(getComputedStyle(choice).outlineStyle !== "none", "Keyboard focus stays visible");
+    press("Escape");
+    check(options.hidden && $("#firmware-version-select").val() === "0", "Escape cancels version changes");
+    const close = dialog.querySelector("header .close-btn");
+    close.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    close.focus();
+    check(getComputedStyle(close).outlineStyle === "none", "Clicking Close adds no focus frame");
+    choice.click();
+    options.children[1].click();
+    check(options.hidden && choice.textContent === versions[1].name &&
+        $("#firmware-version-select").val() === "1", "Click selects the second firmware");
+    press("Enter");
+    press("Home");
+    press("Enter");
+    check(options.hidden && $("#firmware-version-select").val() === "0", "Keyboard selection updates the file index");
+    choice.click();
+    options.children[1].click();
+
     // Exercise the classic in-page loader with a borrowed Web Serial writer.
     const captions = [];
     const sent = [];
     serialPort = { writable: new WritableStream({ write(bytes) { sent.push(...bytes); } }) };
     writer = serialPort.writable.getWriter();
     const borrowedWriter = writer;
+    const flashData = EspStubLoader.prototype.flashData;
+    let selectedFile;
+    EspStubLoader.prototype.flashData = function (data, offset, file) {
+        selectedFile = file;
+        return flashData.call(this, data, offset, file);
+    };
     Object.assign(EspLoader.prototype, {
         connect: () => true, sync() { return this.writeToStream([0xc0, 0x08]); },
         chipName: () => "ESP32", macAddr: () => [],
@@ -64,12 +104,16 @@ async function checkFirmware() {
         flashBlock() { captions.push($("#firmware-upgrade-dialog .caption").text()); }
     });
     await $("#install-firmware-button").triggerHandler("click");
+    check(selectedFile === versions[1].path, "Installer uses the selected firmware file");
     check(captions.length > 1 && captions[0].startsWith("Write at 0x00001000 (") &&
         captions[1].startsWith("Write at 0x00005000 (") && captions.pop().endsWith("(100%)"),
         "Classic ESP32 shows the actual flash address for each block");
     check(writer === borrowedWriter && sent[0] === 0xc0 && !firmwareUpdateMode, "Classic ESP32 reuses the serial writer");
     boardId = board.id;
     await firmwareUpgradeFlow();
+    check(!document.querySelector("#firmware-options, button.firmware-choice") &&
+        $(".firmware-choice").text() === firmware.name && $("#firmware-version-select").val() === "0",
+        "A single firmware is displayed directly and resets the previous board selection");
     check(!popup && $(".firmware-erase-warning").is(":visible") && $("#continue-upload").is(":visible"),
         "C5 reuses the IDE dialog, warns before erase and restores Continue");
 
@@ -201,6 +245,7 @@ app.whenReady().then(async () => {
     await win.webContents.executeJavaScript("(" + checkFirmware.toString() + ")()");
     console.log("RP2, ESP32 and ESP32-C5 firmware checks passed");
     // Let Electron 9 finish tearing down the renderer before quitting on Windows.
+    await win.loadURL("about:blank");
     app.once("window-all-closed", () => setTimeout(() => app.quit(), 500));
     win.destroy();
 }).catch(error => {

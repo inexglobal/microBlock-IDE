@@ -10,6 +10,7 @@
         <link rel="manifest" href="manifest.json">
 
         <script src="js/jquery-3.5.1.min.js"></script>
+        <script src="js/firmware-picker.js"></script>
         <script src="firmware-update/utilities.js"></script>
         <script src="firmware-update/esptool.js"></script>
 
@@ -131,9 +132,7 @@
                 const boardId = params.board;
                 const firmwareList = JSON.parse(params.firmware);
 
-                $("#firmware-version-select").html(
-                    firmwareList.map((a, index) => `<option value="${index}">${a.name}</option>`)
-                );
+                setFirmwareOptions(firmwareList);
 
                 $("#firmware-upgrade-dialog article").hide();
                 $("#firmware-upgrade-dialog article.todo").show();
@@ -203,7 +202,8 @@
                     <article class="todo">
                         <div class="icon"><i class="far fa-meh"></i></div>
                         <p>You haven't installed MicroPython or it's out of date.</p>
-                        <select id="firmware-version-select"></select>
+                        <select id="firmware-version-select" hidden></select>
+                        <div class="firmware-picker"></div>
                         <p class="firmware-erase-warning">This upgrade erases all files on the board. Back up your files first.</p>
                         <div class="botton-group">
                             <button id="install-firmware-button">Upgrade Firmware</button>

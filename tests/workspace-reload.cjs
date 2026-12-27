@@ -85,6 +85,8 @@ app.whenReady().then(async () => {
     const switchTo = async mode => {
         await run(`document.querySelector('#mode-select-switch [data-value="${mode}"]').click()`);
         await waitFor(() => run(`useMode === "${mode === 1 ? "block" : "code"}"`), "editor switch");
+        await waitFor(() => run(`document.querySelector('#mode-select-switch li.active')?.dataset.value === "${mode}"`),
+            "mode switch indicator");
         await settle();
     };
     const viewport = () => run(`(() => {
@@ -132,6 +134,18 @@ app.whenReady().then(async () => {
             Math.abs(rect.y + rect.height / 2 - blocklyArea.getBoundingClientRect().top - view.viewHeight / 2) < 12;
     })()`), "Converted Python should be centered");
 
+    assert.ok(await run(`(() => {
+        const menu = document.getElementById("file-explorer-open-btn");
+        document.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true }));
+        menu.focus();
+        const keyboardOutline = getComputedStyle(menu).outlineStyle;
+        menu.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+        return keyboardOutline !== "none" && getComputedStyle(menu).outlineStyle === "none" &&
+            Array.from(document.querySelectorAll(".main > header button, .control-box button"))
+                .filter(button => button.offsetWidth && !button.disabled)
+                .every(button => getComputedStyle(button).boxShadow !== "none");
+    })()`), "Raised toolbar buttons with keyboard-only outlines");
+
     // Exercise all four editor layouts, including the two-row phone toolbar.
     await run("$('#switch-to-sim-mode, #install-pwa').show(); void 0");
     for (const width of [1100, 740, 620, 440, 360]) {
@@ -140,10 +154,12 @@ app.whenReady().then(async () => {
         assert.ok(await run(`(() => {
             const rect = selector => document.querySelector(selector).getBoundingClientRect();
             const menu = document.querySelector("#file-explorer-open-btn");
+            const [block, code] = document.querySelectorAll("#mode-select-switch > li");
             const bar = rect(".control-box");
             const upload = rect("#upload-program");
             const open = rect("#open-project");
             return menu.getBoundingClientRect().left > bar.left && parseFloat(getComputedStyle(menu).borderWidth) > 0 &&
+                Math.abs(block.getBoundingClientRect().width - code.getBoundingClientRect().width) < 1 &&
                 rect(".header-logo").right <= rect("#mode-select-switch").left && rect("#code-share").right <= bar.right &&
                 Math.abs(upload.left + upload.width / 2 - bar.left - bar.width / 2) < 1 &&
                 (open.right < upload.left || open.bottom < upload.top) && upload.right < rect("#open-note").left;
@@ -151,6 +167,7 @@ app.whenReady().then(async () => {
     }
     console.log("Workspace reload, editor mode and toolbar checks passed");
     // Let Electron 9 finish tearing down the renderer before quitting on Windows.
+    await win.loadURL("about:blank");
     app.once("window-all-closed", () => setTimeout(() => app.quit(), 500));
     win.destroy();
 }).catch(error => {

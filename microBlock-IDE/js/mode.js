@@ -147,8 +147,12 @@ $("#mode-select-switch > li").off("click").on("click", async function () {
         useMode = "code";
     }
 
-    $("#mode-select-switch > li").removeClass("active");
-    $(this).addClass("active");
+    // Let the editor paint once so a slow first layout cannot consume the slide.
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+        const selected = useMode === "block" ? 1 : 2;
+        $("#mode-select-switch > li").removeClass("active")
+            .filter(`[data-value="${selected}"]`).addClass("active");
+    }));
 });
 
 let __Function = () => "";

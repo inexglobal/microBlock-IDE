@@ -384,9 +384,7 @@ let skipFirmwareUpgrade = false;
             return;
         }
 
-        $("#firmware-version-select").html(
-            board.firmware.map((a, index) => `<option value="${index}">${a.name}</option>`)
-        );
+        setFirmwareOptions(board.firmware);
 
         stopRP2DrivePolling();
 
@@ -396,9 +394,12 @@ let skipFirmwareUpgrade = false;
 
         // Reuse the IDE's serial port when an upload triggered this prompt.
         const useC5Loader = board.firmware.some(firmware => firmware.cpu === "ESP32-C5");
-        $("#firmware-prompt").text(microPythonMissing
-            ? "MicroPython was not detected. Check the board and USB connection before upgrading."
-            : fromUpload ? "Your MicroPython firmware is out of date." : "Choose the MicroPython firmware for your board.");
+        let prompt = board.firmware.length === 1
+            ? "MicroPython firmware for your board"
+            : "Choose the MicroPython firmware for your board.";
+        if (microPythonMissing) prompt = "MicroPython was not detected. Check the board and USB connection before upgrading.";
+        else if (fromUpload) prompt = "Your MicroPython firmware is out of date.";
+        $("#firmware-prompt").text(prompt);
         $("#continue-upload").toggle(!microPythonMissing);
         $("#firmware-upgrade-dialog .firmware-erase-warning").toggle(board.chip === "ESP32");
         if (!isElectron && board.chip === "ESP32" && !useC5Loader && !fromUpload) {

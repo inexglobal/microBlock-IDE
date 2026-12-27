@@ -93,9 +93,8 @@ const registrationLoadHooks = records => ({
 });
 
 $("#new-project").click(async () => {
-    if (!(await NotifyConfirm("All blocks will lost. Are you sure of new project ?"))) {
-        return;
-    }
+    const confirmed = await confirmProjectChange("Create a new project?", "New Project");
+    if (!confirmed) return;
 
     boardIdSelect = boardId || "kidbright32-v1.3";
 

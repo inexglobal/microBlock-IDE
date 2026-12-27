@@ -417,7 +417,7 @@
         <section>
             <header>
                 <div class="title">New project</div>
-                <div class="close-btn"><i class="fas fa-times"></i></div>
+                <button type="button" class="close-btn" aria-label="Close"><i class="fas fa-times"></i></button>
             </header>
             <section>
                 <form action="#" method="POST">
@@ -452,7 +452,7 @@
             <section>
                 <header>
                     <div class="title">Select Device Port</div>
-                    <div class="close-btn"><i class="fas fa-times"></i></div>
+                    <button type="button" class="close-btn" aria-label="Close"><i class="fas fa-times"></i></button>
                 </header>
                 <section>
                     <ul id="port-list">
@@ -476,7 +476,8 @@
                 <article class="todo">
                     <div class="icon"><i class="far fa-meh"></i></div>
                     <p id="firmware-prompt"></p>
-                    <select id="firmware-version-select"></select>
+                    <select id="firmware-version-select" hidden></select>
+                    <div class="firmware-picker"></div>
                     <p class="firmware-erase-warning" style="display: none">This upgrade erases all files on the board. Back
                         up your files first.</p>
                     <div class="botton-group">
@@ -916,6 +917,7 @@
 
     <script src="blocksTree.js"></script>
     <script src="js/mode.js"></script>
+    <script src="js/firmware-picker.js"></script>
     <script src="js/firmware.js"></script>
     <script src="js/serial.js"></script>
     <script src="js/panel-resize.js"></script>

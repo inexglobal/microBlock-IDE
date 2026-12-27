@@ -422,6 +422,14 @@ Blockly.triggleResize();
 const mainPane = document.querySelector(".page > .main");
 let mainPaneResizeFrame = 0;
 
+// Electron 9 lacks :focus-visible. Only show button outlines for keyboard navigation.
+document.addEventListener("keydown", event => {
+    if (event.key === "Tab") document.body.classList.add("keyboard-navigation");
+}, true);
+document.addEventListener("pointerdown", () => {
+    document.body.classList.remove("keyboard-navigation");
+}, true);
+
 const updateMainPaneResponsiveLayout = width => {
     if (!mainPane || width <= 0) return;
 
@@ -749,19 +757,6 @@ blocklyWorkspace.addChangeListener(event => {
 });
 /* -------------- */
 
-/*
-$("#new-project").click(async () => {
-    if (await NotifyConfirm("All blocks will lost. Are you sure of new project ?")) {
-        blocklyWorkspace.clear();
-        if (editor) editor.setValue("");
-        vFSTree = "";
-        vFSTree = { };
-
-        updateBlockCategory();
-    }
-});
-*/
-
 $("#save-project").click(async () => {
     if (!saveCodeToLocal()) {
         NotifyW("The workspace is not ready to save.");
@@ -819,9 +814,8 @@ let openProjectFromData = async (data, path) => {
 }
 
 let openProject = async (filePath) => {
-    if (!await NotifyConfirm("All blocks will lost. Are you sure of open project ?")) {
-        return;
-    }
+    const confirmed = await confirmProjectChange("Open another project?", "Open Project");
+    if (!confirmed) return;
 
     if (!isElectron) {
         let input = document.createElement("input");
