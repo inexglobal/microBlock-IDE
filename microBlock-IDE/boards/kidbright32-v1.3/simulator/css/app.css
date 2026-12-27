@@ -134,14 +134,10 @@ section {
     position: absolute;
     right: 5px;
     top: 5px;
-    color: #283747;
-    text-decoration: none;
-    z-index: 99;
-    font-size: 14px;
 }
 
 .Popover > .content {
-    padding: 10px;
+    padding: 10px 44px 10px 10px;
 }
 
 .Popover > .content input[type="range"] {

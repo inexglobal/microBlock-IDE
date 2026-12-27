@@ -42,7 +42,8 @@ if (isElectron) {
                     submenu: getRecentProjectMenuItems()
                 },
                 {
-                    label: "Project History & Recovery",
+                    // Windows menus use a single & to mark a keyboard mnemonic.
+                    label: os.platform() === "win32" ? "Project History && Recovery" : "Project History & Recovery",
                     click: () => $("#open-project-history").click()
                 },
                 {

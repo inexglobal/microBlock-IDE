@@ -74,17 +74,18 @@ let createPopover = (domOrigin, content, newCb, closeCb) => {
     let domBox = document.createElement("div");
     domBox.id = `PopoverId${+(new Date())}`;
     domBox.classList.add("Popover");
-    domBox.style.top = (originInfo.y - 20) + "px";
-    domBox.style.left = (originInfo.x + originInfo.width) + "px";
     domBox.innerHTML = `
-        <a href="" class="close"><i class="fas fa-times"></i></a>
+        <button type="button" class="close popup-close" aria-label="Close"><i class="fas fa-times" aria-hidden="true"></i></button>
         <div class="content">${content}</div>
     `;
     document.querySelector("body").appendChild(domBox);
 
-    domBox.querySelector(".close").addEventListener("click", (e) => {
-        e.preventDefault();
+    // Keep the close button inside the simulator when a sensor is near an edge.
+    const inset = 6;
+    domBox.style.top = Math.max(inset, Math.min(originInfo.top - 20, innerHeight - domBox.offsetHeight - inset)) + "px";
+    domBox.style.left = Math.max(inset, Math.min(originInfo.right, innerWidth - domBox.offsetWidth - inset)) + "px";
 
+    domBox.querySelector(".close").addEventListener("click", () => {
         domBox.remove();
         if (closeCb) closeCb();
     });

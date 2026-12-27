@@ -31,6 +31,7 @@ const FILES_TO_CACHE = [
     "/css/animate.min.css",
 
     "/css/style.css",
+    "/css/popup-close.css",
 
 
     "/monaco-editor/min/vs/loader.js",

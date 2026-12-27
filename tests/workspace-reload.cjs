@@ -146,6 +146,21 @@ app.whenReady().then(async () => {
                 .every(button => getComputedStyle(button).boxShadow !== "none");
     })()`), "Raised toolbar buttons with keyboard-only outlines");
 
+    // Compare the rendered styles, including shadows inherited from different headers.
+    assert.ok(await run(`(() => {
+        const closeButtons = document.querySelectorAll("header button.close-dialog, header button.close-btn");
+        const reference = document.querySelector("#port-select-dialog .popup-close");
+        const properties = ["width", "height", "fontSize", "color", "backgroundColor", "backgroundImage",
+            "border", "borderRadius", "boxShadow", "padding"];
+        const expected = getComputedStyle(reference);
+        return expected.width === "30px" && expected.boxShadow !== "none" &&
+            Array.from(closeButtons).every(button => {
+                const style = getComputedStyle(button);
+                return button.classList.contains("popup-close") &&
+                    properties.every(property => style[property] === expected[property]);
+            });
+    })()`), "All popup close icons match Select Device Port");
+
     // Exercise all four editor layouts, including the two-row phone toolbar.
     await run("$('#switch-to-sim-mode, #install-pwa').show(); void 0");
     for (const width of [1100, 740, 620, 440, 360]) {

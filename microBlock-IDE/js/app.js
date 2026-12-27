@@ -481,12 +481,13 @@ Notiflix.Confirm.Init({
     plainText: false
 });
 
-const showTextPrompt = (title, label, action, defaultValue, callback) => {
+const showTextPrompt = (title, label, action, defaultValue, callback, dialogClass) => {
     // Keep user-entered names out of Notiflix's length-limited HTML template.
     const content = '<label for="prompt-input"></label><br><br><input type="text" id="prompt-input">';
     Notiflix.Confirm.Show(title, content, action, 'Cancel',
         () => callback(input.value), () => callback(null));
     const input = document.getElementById("prompt-input");
+    if (dialogClass) input.closest(".notiflix-confirm").classList.add(dialogClass);
     input.labels[0].textContent = label;
     input.value = defaultValue ?? "";
     input.focus();
@@ -495,7 +496,7 @@ const showTextPrompt = (title, label, action, defaultValue, callback) => {
 
 Blockly.dialog.setPrompt((message, defaultValue, callback) => {
     if (message === Blockly.Msg.NEW_VARIABLE_TITLE) {
-        return showTextPrompt("New Variable", "Variable name", "Create", defaultValue, callback);
+        return showTextPrompt("New Variable", "Variable name", "Create", defaultValue, callback, "project-confirm");
     }
     // Blockly substitutes the original name for %1 before opening the dialog.
     const [prefix, suffix] = Blockly.Msg.RENAME_VARIABLE_TITLE.split("%1");

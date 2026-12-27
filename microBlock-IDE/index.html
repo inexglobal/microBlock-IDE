@@ -141,6 +141,7 @@
     <link rel="stylesheet" href="css/simulator.css">
     <link rel="stylesheet" href="css/note.css">
     <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/popup-close.css">
     <link rel="stylesheet" href="css/field_bitmap.css">
 </head>
 
@@ -358,7 +359,7 @@
                 <button id="open-extension-creator" data-tippy-content="Extension Creator">
                     <i class="fas fa-plus"></i>
                 </button>
-                <button data-tippy-content="Close" class="close-dialog"><i class="fas fa-times"></i></button>
+                <button type="button" class="close-dialog popup-close" data-tippy-content="Close" aria-label="Close"><i class="fas fa-times" aria-hidden="true"></i></button>
                 <div class="add-extension-box">
                     <form action="#" method="POST" id="form-add-extension">
                         <label for="extension-github-url">GitHug Repository URL</label>
@@ -417,7 +418,7 @@
         <section>
             <header>
                 <div class="title">New project</div>
-                <button type="button" class="close-btn" aria-label="Close"><i class="fas fa-times"></i></button>
+                <button type="button" class="close-btn popup-close" aria-label="Close"><i class="fas fa-times" aria-hidden="true"></i></button>
             </header>
             <section>
                 <form action="#" method="POST">
@@ -452,7 +453,7 @@
             <section>
                 <header>
                     <div class="title">Select Device Port</div>
-                    <button type="button" class="close-btn" aria-label="Close"><i class="fas fa-times"></i></button>
+                    <button type="button" class="close-btn popup-close" aria-label="Close"><i class="fas fa-times" aria-hidden="true"></i></button>
                 </header>
                 <section>
                     <ul id="port-list">
@@ -470,7 +471,7 @@
         <section>
             <header>
                 <div class="title">Firmware Upgrade</div>
-                <button type="button" class="close-btn" aria-label="Close"><i class="fas fa-times" aria-hidden="true"></i></button>
+                <button type="button" class="close-btn popup-close" aria-label="Close"><i class="fas fa-times" aria-hidden="true"></i></button>
             </header>
             <section>
                 <article class="todo">
@@ -513,7 +514,7 @@
         <section>
             <header>
                 <div class="title" id="code-share-title">Export</div>
-                <button type="button" class="close-btn" aria-label="Close Export"><i class="fas fa-times"></i></button>
+                <button type="button" class="close-btn popup-close" aria-label="Close Export"><i class="fas fa-times" aria-hidden="true"></i></button>
             </header>
             <section>
                 <div class="share-layout">
@@ -586,8 +587,9 @@
     <div id="project-history-dialog" class="dialog productivity-dialog">
         <header>
             <div class="title"><i class="fas fa-history"></i> Project History &amp; Recovery</div>
-            <div class="icon"><button data-tippy-content="Close" class="close-dialog"><i
-                        class="fas fa-times"></i></button></div>
+            <div class="icon">
+                <button type="button" class="close-dialog popup-close" data-tippy-content="Close" aria-label="Close"><i class="fas fa-times" aria-hidden="true"></i></button>
+            </div>
         </header>
         <section class="productivity-content">
             <div class="productivity-toolbar">
@@ -616,7 +618,7 @@
                     <p>Preview the current block and jump straight to it.</p>
                 </div>
             </div>
-            <button type="button" data-tippy-content="Close" class="close-dialog workspace-search-close"
+            <button type="button" data-tippy-content="Close" class="close-dialog popup-close"
                 aria-label="Close Find in Workspace"><i class="fas fa-times" aria-hidden="true"></i></button>
         </header>
         <section class="productivity-content workspace-search-content">
@@ -658,8 +660,7 @@
                 <span>Help Center<small>microBlock IDE</small></span>
             </div>
             <div class="icon">
-                <button type="button" data-tippy-content="Close" class="close-dialog"><i
-                        class="fas fa-times"></i></button>
+                <button type="button" class="close-dialog popup-close" data-tippy-content="Close" aria-label="Close"><i class="fas fa-times" aria-hidden="true"></i></button>
             </div>
         </header>
         <section class="help-content">
@@ -773,7 +774,7 @@
             <div class="icon">
                 <button id="add-example-code-to-workspace" data-tippy-content="Add to workspace"><i
                         class="fas fa-file-import"></i></button>
-                <button data-tippy-content="Close" class="close-dialog"><i class="fas fa-times"></i></button>
+                <button type="button" class="close-dialog popup-close" data-tippy-content="Close" aria-label="Close"><i class="fas fa-times" aria-hidden="true"></i></button>
             </div>
         </header>
         <section>
@@ -818,7 +819,7 @@
         <header>
             <div class="title">Loading...</div>
             <div class="icon">
-                <button data-tippy-content="Close" class="close-dialog"><i class="fas fa-times"></i></button>
+                <button type="button" class="close-dialog popup-close" data-tippy-content="Close" aria-label="Close"><i class="fas fa-times" aria-hidden="true"></i></button>
             </div>
         </header>
         <section>

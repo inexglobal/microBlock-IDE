@@ -16,4 +16,9 @@ const confirmProjectChange = (title, ok) => NotifyConfirm(
     { title, ok, cancel: "Cancel", className: "project-confirm" }
 );
 
-tippy('[data-tippy-content]');
+// Tippy mounts on the body, outside the dialog's stacking context.
+document.querySelectorAll('[data-tippy-content]').forEach(target => {
+    const dialog = target.closest('.dialog');
+    const layer = dialog && Number(getComputedStyle(dialog).zIndex);
+    tippy(target, layer ? { zIndex: layer + 1 } : {});
+});
