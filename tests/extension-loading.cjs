@@ -32,6 +32,13 @@ app.whenReady().then(async () => {
             const checks = [];
             const check = (name, ok) => { checks.push({name,ok:!!ok}); if (!ok) throw Error(name); };
             const flyout = blocklyWorkspace.getFlyout();
+            const tooltip = Blockly.Tooltip.getDiv();
+            const renderTooltip = target => {
+                tooltip.textContent = '';
+                Blockly.Tooltip.getCustomTooltip()(tooltip, target);
+            };
+            const highlighted = () => flyout.getWorkspace().getTopBlocks(false)
+                .filter(block => block.getSvgRoot().classList.contains('toolbox-link-target'));
             const headings = () => Array.from(flyout.getWorkspace().getCanvas().querySelectorAll('.blocklyFlyoutLabel'));
             const titles = () => headings().map(label => label.textContent).join('|');
             const zoomIs = percent => $('#workspace-actual-size').text() === percent + '%'
@@ -74,6 +81,16 @@ app.whenReady().then(async () => {
             put('audit-owner-b', 'Owner B', ['audit_owned'], 'Blockly.Blocks.audit_owned.xml = ' + JSON.stringify('<block type="audit_owned" gap="30"></block>') + '; Blockly.Python.audit_owned = function(){return "last"+String.fromCharCode(10)};');
             await updataWorkspaceAndCategoryFromvFS(true);
             check('Multiple legacy overrides retain last extension handler', code('audit_owned').trim() === 'last');
+            const ambiguous = blocklyWorkspace.newBlock('audit_owned');
+            renderTooltip(ambiguous);
+            const links = Array.from(tooltip.querySelectorAll('button.toolbox-link'));
+            check('Ambiguous workspace blocks offer both extension links', links.length === 2);
+            const chosen = links.find(link => link.textContent === 'Owner B');
+            chosen.click();
+            check('The chosen extension opens and identifies its own block',
+                blocklyWorkspace.getToolbox().getSelectedItem().getName() === 'Owner B'
+                && highlighted()[0]?.type === 'audit_owned');
+            ambiguous.dispose(false);
             check('In-place block decoration applied', Blockly.Blocks.audit_owned.xml.includes('gap'));
             const keys = previousExtensionRegistrations.map(record => [record.registry,record.key]);
             check('Ownership records coalesce multiple writes per key', keys.every(([registry,key],index) => keys.findIndex(([other,otherKey]) => registry === other && key === otherKey) === index));
@@ -166,15 +183,11 @@ app.whenReady().then(async () => {
                     && top(colorHeading) - bottom(blocks[colorIndex - 1]) === 24);
                 toolbox.setSelectedItem(toolbox.getToolboxItems().find(item => item.getName() === 'Operators'));
                 check('Existing headings do not get a second title', titles() === 'Math|Logic|Text');
-                const tooltip = Blockly.Tooltip.getDiv();
-                const renderTooltip = target => {
-                    tooltip.textContent = '';
-                    Blockly.Tooltip.getCustomTooltip()(tooltip, target);
-                };
                 renderTooltip(flyout.getWorkspace().getBlocksByType('math_random_int', false)[0]);
                 const source = tooltip.firstElementChild;
                 check('The tooltip source is bold with a filled triangle', source.textContent === 'Operators ▶ Math'
                     && getComputedStyle(source).fontWeight === '700' && getComputedStyle(source).display === 'block');
+                check('Flyout tooltips keep plain headings', !tooltip.querySelector('button'));
                 check('The tooltip description retains its text and normal weight',
                     Array.from(tooltip.children).slice(1).map(row => row.textContent).join(' ') === Blockly.Msg.MATH_RANDOM_INT_TOOLTIP
                     && getComputedStyle(tooltip.lastElementChild).fontWeight === '400');
@@ -191,6 +204,37 @@ app.whenReady().then(async () => {
                 const restored = Blockly.Xml.domToBlock(Blockly.Xml.blockToDom(copy, true), blocklyWorkspace);
                 check('A restored text comparison retains its section', restored.getTooltip().startsWith('Operators › Text'));
                 check('Inline shadows do not repeat the category', restored.getInputTargetBlock('B').getTooltip().split('Operators › Text').length === 2);
+                const program = () => Blockly.Xml.domToText(Blockly.Xml.workspaceToDom(blocklyWorkspace));
+                const beforeLink = program();
+                toolbox.clearSelection();
+                renderTooltip(restored);
+                const textLink = tooltip.querySelector('button.toolbox-link');
+                check('The restored block links to its own section', textLink?.textContent === 'Operators ▶ Text');
+                textLink.click();
+                const target = highlighted()[0];
+                check('Link reveals Text rather than Logic and dismisses the tooltip',
+                    target?.type === 'logic_compare' && target.getTooltip().startsWith('Operators › Text')
+                    && !tooltip.firstChild);
+                const bounds = target.getSvgRoot().getBoundingClientRect();
+                const viewport = blocklyWorkspace.getParentSvg().getBoundingClientRect();
+                check('A distant target is scrolled into view', bounds.top >= viewport.top && bounds.bottom <= viewport.bottom);
+                renderTooltip(restored.getInputTargetBlock('B'));
+                tooltip.querySelector('button.toolbox-link').click();
+                check('A shadow links to its parent without toggling the category closed',
+                    flyout.isVisible() && highlighted().length === 1 && highlighted()[0] === target);
+                const outline = target.getSvgRoot().querySelector('.toolbox-link-outline');
+                const [outer, inner] = outline.children;
+                check('The white outer and red inner strokes follow the block without intercepting clicks',
+                    getComputedStyle(outer).stroke === 'rgb(255, 255, 255)'
+                    && getComputedStyle(inner).stroke === 'rgb(237, 28, 36)'
+                    && +outer.getAttribute('stroke-width') > +inner.getAttribute('stroke-width')
+                    && inner.getAttribute('d') === target.getSvgRoot().querySelector('.blocklyPath').getAttribute('d')
+                    && getComputedStyle(inner).pointerEvents === 'none');
+                const press = new PointerEvent('pointerdown', { bubbles: true, cancelable: true });
+                document.body.dispatchEvent(press);
+                check('The first press skips the flash and still reaches the editor',
+                    !press.defaultPrevented && !outline.isConnected && !highlighted().length);
+                check('Navigating to a block preserves the program', program() === beforeLink);
                 restored.dispose(false);
                 copy.dispose(false);
                 const wait = blocklyWorkspace.newBlock('controls_wait');
@@ -199,6 +243,35 @@ app.whenReady().then(async () => {
                 check('An inline number keeps its own category without the parent heading',
                     value.getTooltip().startsWith('Operators › Math') && !value.getTooltip().includes('Control'));
                 wait.dispose(false);
+                const pressed = blocklyWorkspace.newBlock('switch_is_press');
+                renderTooltip(pressed);
+                const switchLink = tooltip.querySelector('button.toolbox-link');
+                check('Switch links to the Input section', switchLink?.textContent === 'Input ▶ Switch');
+                // Blockly changes the inline display when the pointer leaves the block.
+                tooltip.style.display = 'block';
+                tooltip.style.display = 'none';
+                await Promise.resolve();
+                check('Link stays reachable across the pointer gap', getComputedStyle(tooltip).display === 'block');
+                tooltip.dispatchEvent(new PointerEvent('pointerenter'));
+                await new Promise(resolve => setTimeout(resolve, 400));
+                check('The link stays visible while hovered', getComputedStyle(tooltip).display === 'block');
+                switchLink.click();
+                check('Switch opens Input and highlights only the matching block',
+                    toolbox.getSelectedItem().getName() === 'Input' && highlighted().length === 1
+                    && highlighted()[0].type === pressed.type && getComputedStyle(tooltip).display === 'none');
+                const flash = highlighted()[0].getSvgRoot().querySelector('.toolbox-link-outline');
+                const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+                check('The outline flashes twice unless reduced motion is enabled',
+                    getComputedStyle(flash).animationIterationCount === (reduced ? '1' : '2'));
+                flash.dispatchEvent(new AnimationEvent('animationend'));
+                check('The outline clears at the end of the animation', !flash.isConnected && !highlighted().length);
+                renderTooltip(pressed);
+                tooltip.style.display = 'block';
+                await Promise.resolve();
+                tooltip.style.display = 'none';
+                await new Promise(resolve => setTimeout(resolve, 400));
+                check('Previous clicks do not pin the next tooltip', getComputedStyle(tooltip).display === 'none');
+                pressed.dispose(false);
                 for (const [type, title] of [['variables_get','Variables'], ['procedures_defnoreturn','Function']]) {
                     const dynamic = blocklyWorkspace.newBlock(type);
                     check('Dynamic category before opening ' + title, dynamic.getTooltip().split('\\n')[0] === title);

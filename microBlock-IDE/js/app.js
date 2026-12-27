@@ -814,7 +814,26 @@ let openProjectFromData = async (data, path) => {
     $("#project-name").val(path.split(/[\\\/]/).pop().replace(".mby", ""));
 }
 
+const reportProjectOpenError = err => {
+    if (err.code === "ENOENT" || err.code === "ENOTDIR") {
+        NotifyE("Project file not found.");
+        // Rebuilding the menu also removes missing paths from stored recents.
+        globalThis.refreshApplicationMenu();
+        return;
+    }
+    NotifyE("Open project fail: " + err.toString());
+};
+
 let openProject = async (filePath) => {
+    if (isElectron && filePath) {
+        // Avoid asking to discard unsaved changes for a stale recent entry.
+        try {
+            await nodeFS.promises.access(filePath);
+        } catch (err) {
+            return reportProjectOpenError(err);
+        }
+    }
+
     const confirmed = await confirmProjectChange("Open another project?", "Open Project");
     if (!confirmed) return;
 
@@ -854,16 +873,16 @@ let openProject = async (filePath) => {
             OpenFilePath = filePath;
         }
         
-        nodeFS.readFile(OpenFilePath, async (err, data) => {
-            if (err) {
-                NotifyE("Open project fail: " + err.toString());
-                return;
-            }
+        let data;
+        try {
+            data = await readFileAsync(OpenFilePath);
+        } catch (err) {
+            return reportProjectOpenError(err);
+        }
 
-            projectFilePath = OpenFilePath;
-            await openProjectFromData(data, OpenFilePath);
-            rememberRecentProject(OpenFilePath);
-        });
+        projectFilePath = OpenFilePath;
+        await openProjectFromData(data, OpenFilePath);
+        rememberRecentProject(OpenFilePath);
     }
 };
 

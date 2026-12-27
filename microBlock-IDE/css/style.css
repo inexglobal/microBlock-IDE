@@ -2825,6 +2825,46 @@ body.is-resizing-panel .page iframe {
     font-weight: 700;
 }
 
+.blocklyTooltipDiv.toolbox-link-hover {
+    display: block !important;
+}
+
+.blocklyTooltipDiv > .toolbox-link {
+    display: block;
+    max-width: min(48ch, 90vw);
+    padding: 2px 2px 3px;
+    border: 0;
+    background: transparent;
+    color: #075b91;
+    font: inherit;
+    font-weight: 700;
+    text-align: left;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+
+.blocklyTooltipDiv > .toolbox-link:hover {
+    color: #00365e;
+}
+
+.toolbox-link-outline {
+    animation: toolbox-link-flash 650ms ease-out 5 both;
+}
+
+@keyframes toolbox-link-flash {
+    0%, 52% { opacity: 1; }
+    75%, 100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .toolbox-link-outline {
+        animation-duration: 1300ms;
+        animation-iteration-count: 1;
+    }
+}
+
 .blocklyMainBackground {
     stroke-width: 0
 }
