@@ -2,7 +2,7 @@
 
 Offline desktop version of the microBlock IDE.
 
-**Current Version:** V3.2.0  
+**Current Version:** V3.3.0  
 **Compatible OS:** Windows 10 or later, macOS (Apple Silicon), Linux
 
 ## Prerequisites
